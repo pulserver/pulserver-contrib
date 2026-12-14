@@ -1,11 +1,11 @@
 """pypulseqpp's 3D zero echo time bound to the scanner UI."""
 
-import functools
 import math
 
 import numpy as np
 import pypulseqpp as pp
 from pulserver.design import (
+    Description,
     Evaluation,
     FloatParam,
     IntParam,
@@ -15,7 +15,7 @@ from pulserver.design import (
     option,
 )
 from pulserver.protocol import ImagingMode, TRPreset, UIParam
-from pulserver.tools import OPTIONS, achieved, arguments, rf_layout, user_entries
+from pulserver.tools import OPTIONS, achieved, rf_layout
 from pypulseqpp import sequences
 
 from pulserver_contrib.apps.zte3d import (
@@ -44,7 +44,7 @@ ORDERING = option(
 
 
 class Zte3D(SequencePlugin):
-    app = functools.partial(zte3d, scheme=SCHEME, ordering=ORDERING)
+    app = zte3d
     protocol = {
         UIParam.IMAGING_MODE: StatedParam(ImagingMode.THREE_D),
         UIParam.FLIP: FloatParam(
@@ -61,9 +61,15 @@ class Zte3D(SequencePlugin):
         ),
         UIParam.NX: IntParam("n", range_min=32, range_max=512, range_incr=2),
         UIParam.RY: IntParam("r", range_min=1, range_max=8),
+        UIParam.user_name(0): Description("Dummy scans, -1 until steady state"),
+        UIParam.user_value(0): IntParam(
+            "n_dummy", range_min=-1, range_max=4096, automatic=-1
+        ),
+        UIParam.user_name(6): Description("Readout oversampling"),
+        UIParam.user_value(6): FloatParam(
+            "readout_oversampling", range_min=1.0, range_max=4.0, range_incr=0.1
+        ),
     }
-
-    protocol |= user_entries(app, protocol)
 
     def evaluate(self, system, protocol):
         # A TR is one view: a pulse on the held gradient, then the readout,
@@ -71,40 +77,46 @@ class Zte3D(SequencePlugin):
         # the time of the widest, so the two views that bound the widest turn
         # are designed, with the TR of the scan, and a shell lasts that design
         # and one TR for each view after its second.
-        a = arguments(self, protocol)
-        n_shots = a["n_shots"]
-        if n_shots is None:
-            n_shots = max(1, math.ceil(math.pi * (a["n"] - 1)))
-            if a["ordering"] == "raga":
-                n_shots = pp.calc_raga_size(n_shots, tiny_index=a["tiny_index"])
-        n_views = max(3, -(-math.ceil(math.pi * a["n"] ** 2) // n_shots))
-        directions, _ = pp.calc_projection_shell(n_views, n_shots, scheme=a["scheme"])
+        args = protocol.arguments
+        args["scheme"] = SCHEME
+        args["ordering"] = ORDERING
+        n_shots = max(1, math.ceil(math.pi * (args["n"] - 1)))
+        if args["ordering"] == "raga":
+            n_shots = pp.calc_raga_size(n_shots, tiny_index=1)
+        n_views = max(3, -(-math.ceil(math.pi * args["n"] ** 2) // n_shots))
+        directions, _ = pp.calc_projection_shell(
+            n_views, n_shots, scheme=args["scheme"]
+        )
         widest = int(np.argmax(np.linalg.norm(np.diff(directions, axis=0), axis=1)))
         system = pp.cap_system(system, max_grad=MAX_GRAD, max_slew=MAX_SLEW)
         pulse = sequences.NonSelectiveExcitation(
-            system, a["flip_angle_deg"], duration_s=HARD_PULSE_DURATION
+            system, args["flip_angle_deg"], duration_s=HARD_PULSE_DURATION
         )
         turn = sequences.ZteReadout(
             system,
             pulse.rf,
-            fov=a["fov"],
-            matrix=a["n"],
+            fov=args["fov"],
+            matrix=args["n"],
             directions=directions[widest : widest + 2],
-            oversampling=a["readout_oversampling"],
-            readout_bandwidth_hz=a["readout_bandwidth_hz"],
-            tr=a["tr"],
+            oversampling=args["readout_oversampling"],
+            readout_bandwidth_hz=args["readout_bandwidth_hz"],
+            tr=args["tr"],
         )
         main = turn.seq
         main.set_definition(key="TR", value=turn.tr)
         shell = main.duration()[0] + (n_views - 2) * turn.tr
-        n_dummy = a["n_dummy"]
-        if n_dummy is None:
-            repetitions = sequences.steady_state_dummies(turn.tr, a["flip_angle_deg"])
-            n_dummy = -(-repetitions // n_views)
-        shells = n_dummy + len(range(0, n_shots, a["r"]))
+        repetitions = sequences.steady_state_dummies(turn.tr, args["flip_angle_deg"])
+        n_dummy = -(-repetitions // n_views)
+        shells = n_dummy + len(range(0, n_shots, args["r"]))
         return Evaluation(
             protocol.replace(achieved(self, main)),
             shells * shell,
             rf_layout=rf_layout(main, scaled=True),
             sequence=main,
         )
+
+    def generate(self, system, protocol):
+        args = protocol.arguments
+        args["scheme"] = SCHEME
+        args["ordering"] = ORDERING
+        return zte3d(system, **args)

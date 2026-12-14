@@ -2,6 +2,7 @@
 
 from pulserver.design import (
     ChoiceParam,
+    Description,
     FloatParam,
     IntParam,
     SequencePlugin,
@@ -9,7 +10,6 @@ from pulserver.design import (
     TimeParam,
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
-from pulserver.tools import slab, user_entries
 
 from pulserver_contrib._evaluation import evaluation, stack_of_blades
 from pulserver_contrib.apps.se_stack_of_blades3d import (
@@ -18,7 +18,7 @@ from pulserver_contrib.apps.se_stack_of_blades3d import (
 
 
 class SeStackOfBlades3D(SequencePlugin):
-    app = slab(se_stack_of_blades3d)
+    app = se_stack_of_blades3d
     protocol = {
         UIParam.IMAGING_MODE: StatedParam(ImagingMode.THREE_D),
         UIParam.EXCITATION: ChoiceParam(
@@ -47,6 +47,7 @@ class SeStackOfBlades3D(SequencePlugin):
         UIParam.NSLICES: IntParam("n_z", range_min=4, range_max=256),
         UIParam.SLICE_THICKNESS: FloatParam(
             "slice_thickness",
+            default=2.0,
             unit="mm",
             scale=1e-3,
             range_min=0.1,
@@ -56,9 +57,26 @@ class SeStackOfBlades3D(SequencePlugin):
         UIParam.ETL: IntParam("blade_width", range_min=4, range_max=128, range_incr=2),
         UIParam.RY: IntParam("ry", range_min=1, range_max=4),
         UIParam.RZ: IntParam("rz", range_min=1, range_max=4),
+        UIParam.user_name(0): Description("Dummy scans, -1 until steady state"),
+        UIParam.user_value(0): IntParam(
+            "n_dummy", range_min=-1, range_max=4096, automatic=-1
+        ),
+        UIParam.user_name(3): Description("Partial Fourier z"),
+        UIParam.user_value(3): FloatParam(
+            "partial_fourier_z", range_min=0.75, range_max=1.0, range_incr=0.01
+        ),
+        UIParam.user_name(5): Description("ACS lines z"),
+        UIParam.user_value(5): IntParam("n_acs_z", range_min=0, range_max=128),
     }
 
-    protocol |= user_entries(app, protocol)
-
     def evaluate(self, system, protocol):
-        return evaluation(self, system, protocol, stack_of_blades)
+        args = protocol.arguments
+        args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
+        return evaluation(
+            self, system, protocol, se_stack_of_blades3d, args, stack_of_blades
+        )
+
+    def generate(self, system, protocol):
+        args = protocol.arguments
+        args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
+        return se_stack_of_blades3d(system, **args)

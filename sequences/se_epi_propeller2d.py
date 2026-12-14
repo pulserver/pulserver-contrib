@@ -4,6 +4,7 @@ import math
 
 import pypulseqpp as pp
 from pulserver.design import (
+    Description,
     Evaluation,
     FloatParam,
     IntParam,
@@ -12,7 +13,7 @@ from pulserver.design import (
     TimeParam,
 )
 from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam
-from pulserver.tools import achieved, arguments, dummies, rf_layout, user_entries
+from pulserver.tools import achieved, dummies, rf_layout
 
 from pulserver_contrib.apps.se_epi_propeller2d import (
     se_epi_propeller2d,
@@ -61,33 +62,37 @@ class SeEpiPropeller2D(SequencePlugin):
             range_max=20.0,
             range_incr=0.1,
         ),
+        UIParam.user_name(0): Description("Dummy scans, -1 until steady state"),
+        UIParam.user_value(0): IntParam(
+            "n_dummy", range_min=-1, range_max=4096, automatic=-1
+        ),
     }
-
-    protocol |= user_entries(app, protocol)
 
     def evaluate(self, system, protocol):
         # One TR of the scan is a shot: an excitation, a refocusing pulse and
         # a blade, for each slice of a pass. The design of one slice and one
         # blade at the shortest TR is that shot, and the scan plays each pass
         # once per blade, the dummy blades included.
-        a = arguments(self, protocol)
+        args = protocol.arguments
         one = {"n_slices": 1, "tr": None, "n_blades": 1, "n_dummy": 0}
-        main = self.app(system, **(protocol.arguments | one))
+        main = se_epi_propeller2d(system, **(args | one))
         shot = main.definitions["TR"][0]
         sizes, passes = _passes(
-            a["n_slices"], a["tr"], shot, system.block_duration_raster
+            args["n_slices"], args["tr"], shot, system.block_duration_raster
         )
-        blades = a["n_blades"] or max(
-            1, math.ceil(math.pi * a["n_x"] / (2 * a["blade_width"]))
-        )
+        blades = max(1, math.ceil(math.pi * args["n_x"] / (2 * args["blade_width"])))
         return Evaluation(
             protocol.replace(achieved(self, main) | {UIParam.TR: max(passes)}),
-            (dummies(a, max(passes)) + blades) * sum(passes),
+            (dummies(args, max(passes)) + blades) * sum(passes),
             rf_layout=rf_layout(
                 main, scaled=False, copies=max(sizes), period=max(passes)
             ),
             sequence=main,
         )
+
+    def generate(self, system, protocol):
+        args = protocol.arguments
+        return se_epi_propeller2d(system, **args)
 
 
 def _passes(

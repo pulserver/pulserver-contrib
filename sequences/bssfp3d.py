@@ -16,21 +16,18 @@ from pulserver.protocol import Excitation, ImagingMode, TRPreset, UIParam
 from pulserver.tools import (
     OWN,
     achieved,
-    arguments,
-    band_clear_tr,
+    band_clear_design,
     extremes,
     grad_repetition,
     repetitions_of,
     rf_layout,
-    slab,
-    user_entries,
 )
 
 from pulserver_contrib.apps.bssfp3d import bssfp3d
 
 
 class Bssfp3D(SequencePlugin):
-    app = band_clear_tr(slab(bssfp3d))
+    app = bssfp3d
     protocol = {
         UIParam.IMAGING_MODE: StatedParam(ImagingMode.THREE_D),
         UIParam.EXCITATION: ChoiceParam(
@@ -56,6 +53,7 @@ class Bssfp3D(SequencePlugin):
         UIParam.NSLICES: IntParam("n_z", range_min=4, range_max=256),
         UIParam.SLICE_THICKNESS: FloatParam(
             "slice_thickness",
+            default=1.0,
             unit="mm",
             scale=1e-3,
             range_min=0.1,
@@ -66,27 +64,47 @@ class Bssfp3D(SequencePlugin):
         UIParam.RZ: IntParam("rz", range_min=1, range_max=4),
         UIParam.user_name(OWN): Description("Phase cycles"),
         UIParam.user_value(OWN): IntParam("n_phase_cycles", range_min=1, range_max=4),
+        UIParam.user_name(0): Description("Dummy scans, -1 until steady state"),
+        UIParam.user_value(0): IntParam(
+            "n_dummy", range_min=-1, range_max=4096, automatic=-1
+        ),
+        UIParam.user_name(2): Description("Partial Fourier y"),
+        UIParam.user_value(2): FloatParam(
+            "partial_fourier_y", range_min=0.75, range_max=1.0, range_incr=0.01
+        ),
+        UIParam.user_name(3): Description("Partial Fourier z"),
+        UIParam.user_value(3): FloatParam(
+            "partial_fourier_z", range_min=0.75, range_max=1.0, range_incr=0.01
+        ),
+        UIParam.user_name(4): Description("ACS lines y"),
+        UIParam.user_value(4): IntParam("n_acs_y", range_min=0, range_max=128),
+        UIParam.user_name(5): Description("ACS lines z"),
+        UIParam.user_value(5): IntParam("n_acs_z", range_min=0, range_max=128),
+        UIParam.user_name(6): Description("Readout oversampling"),
+        UIParam.user_value(6): FloatParam(
+            "readout_oversampling", range_min=1.0, range_max=4.0, range_incr=0.1
+        ),
+        UIParam.user_name(9): Description("CAIPI shift"),
+        UIParam.user_value(9): IntParam("caipi_shift", range_min=0, range_max=3),
     }
-
-    protocol |= user_entries(app, protocol)
 
     def evaluate(self, system, protocol):
         # Each phase cycle is a catalyst, which plays the half flip, and one
         # repetition per view of the ky-kz ellipse. The design of the centre
         # and edge views plays one catalyst and a repetition for each, whose
         # phase encodes are the largest of the scan.
-        a = arguments(self, protocol)
-        one = {"n_phase_cycles": 1} | extremes(a, "y", "z")
-        catalyst, views = self.app(system, **(protocol.arguments | one))
+        args = protocol.arguments
+        args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
+        one = {"n_phase_cycles": 1} | extremes(args, "y", "z")
+        catalyst, views = band_clear_design(bssfp3d, system, args | one)
         _, repetition = repetitions_of(views)
         calibrating, imaging = pp.count_cartesian_plane_sampling(
-            (a["n_y"], a["n_z"]),
-            (a["ry"], a["rz"]),
-            (a["n_acs_y"], a["n_acs_z"]),
-            caipi_shift=a["caipi_shift"],
-            partial_fourier=(a["partial_fourier_y"], a["partial_fourier_z"]),
+            (args["n_y"], args["n_z"]),
+            (args["ry"], args["rz"]),
+            (args["n_acs_y"], args["n_acs_z"]),
+            caipi_shift=args["caipi_shift"],
+            partial_fourier=(args["partial_fourier_y"], args["partial_fourier_z"]),
             elliptical=True,
-            elliptical_acs=a["elliptical_acs"],
         )
         cycle = catalyst.duration()[0] + (calibrating + imaging) * repetition
         values = achieved(self, views)
@@ -95,8 +113,13 @@ class Bssfp3D(SequencePlugin):
         )
         return Evaluation(
             protocol.replace(values),
-            a["n_phase_cycles"] * cycle,
+            args["n_phase_cycles"] * cycle,
             rf_layout=rf_layout(views, scaled=True),
             grad_layout=GradLayout.of([heaviest]),
             sequence=views,
         )
+
+    def generate(self, system, protocol):
+        args = protocol.arguments
+        args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
+        return band_clear_design(bssfp3d, system, args)
