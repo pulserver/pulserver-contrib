@@ -111,7 +111,7 @@ class Zte3D(SequencePlugin):
         return Evaluation(
             protocol.replace(achieved(self, main)),
             shells * shell,
-            rf_layout=rf_layout(main, scaled=True),
+            rf_layout=rf_layout(main),
             sequence=main,
         )
 

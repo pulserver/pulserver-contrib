@@ -9,7 +9,6 @@ from typing import Any
 import numpy as np
 import pypulseqpp as pp
 from pulserver.design import Evaluation, RfLayout
-from pulserver.protocol import UIParam
 from pulserver.tools import achieved, extremes
 
 
@@ -92,8 +91,4 @@ def _segment_layout(designed: pp.Sequence, left_out: int, period: float) -> RfLa
         np.concatenate([number[instances.definition], np.full(left_out, excitation)]),
         np.concatenate([instances.amplitude, np.full(left_out, nominal)]),
     )
-    control = tuple(
-        UIParam.FLIP if instances.definitions[number].use == "excitation" else None
-        for number in instances.definition
-    )
-    return RfLayout(instances, control, period)
+    return RfLayout(instances, period)

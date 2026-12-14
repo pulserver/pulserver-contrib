@@ -108,13 +108,11 @@ class Bssfp3D(SequencePlugin):
         )
         cycle = catalyst.duration()[0] + (calibrating + imaging) * repetition
         values = achieved(self, views)
-        heaviest = grad_repetition(
-            views, "main", values[UIParam.TR], control=UIParam.TR
-        )
+        heaviest = grad_repetition(views, "main", values[UIParam.TR])
         return Evaluation(
             protocol.replace(values),
             args["n_phase_cycles"] * cycle,
-            rf_layout=rf_layout(views, scaled=True),
+            rf_layout=rf_layout(views),
             grad_layout=GradLayout.of([heaviest]),
             sequence=views,
         )

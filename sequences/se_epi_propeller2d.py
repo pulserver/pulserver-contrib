@@ -84,9 +84,7 @@ class SeEpiPropeller2D(SequencePlugin):
         return Evaluation(
             protocol.replace(achieved(self, main) | {UIParam.TR: max(passes)}),
             (dummies(args, max(passes)) + blades) * sum(passes),
-            rf_layout=rf_layout(
-                main, scaled=False, copies=max(sizes), period=max(passes)
-            ),
+            rf_layout=rf_layout(main, copies=max(sizes), period=max(passes)),
             sequence=main,
         )
 
