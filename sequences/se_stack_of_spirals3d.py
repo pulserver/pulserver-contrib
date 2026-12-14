@@ -1,7 +1,5 @@
 """pypulseqpp's stack-of-spirals spin echo bound to the scanner UI, its partitions counted by the number of slices."""
 
-import functools
-
 from pulserver.design import (
     ChoiceParam,
     Description,
@@ -13,7 +11,7 @@ from pulserver.design import (
     option,
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
-from pulserver.tools import OPTIONS, OWN, slab, user_entries
+from pulserver.tools import OPTIONS, OWN
 
 from pulserver_contrib._evaluation import evaluation, stack_of_spirals
 from pulserver_contrib.apps.se_stack_of_spirals3d import (
@@ -23,15 +21,11 @@ from pulserver_contrib.apps.se_stack_of_spirals3d import (
 #: Variable-density spirals: adds how much sparser the periphery is sampled
 #: than the centre as a user entry.
 VARIABLE_DENSITY = option("variable_density", False, **OPTIONS["variable_density"])
+DENSITY = "variable" if VARIABLE_DENSITY else "constant"
 
 
 class SeStackOfSpirals3D(SequencePlugin):
-    app = slab(
-        functools.partial(
-            se_stack_of_spirals3d,
-            density="variable" if VARIABLE_DENSITY else "constant",
-        )
-    )
+    app = se_stack_of_spirals3d
     protocol = {
         UIParam.IMAGING_MODE: StatedParam(ImagingMode.THREE_D),
         UIParam.EXCITATION: ChoiceParam(
@@ -61,6 +55,7 @@ class SeStackOfSpirals3D(SequencePlugin):
         UIParam.NSLICES: IntParam("n_z", range_min=4, range_max=256),
         UIParam.SLICE_THICKNESS: FloatParam(
             "slice_thickness",
+            default=2.0,
             unit="mm",
             scale=1e-3,
             range_min=0.1,
@@ -69,6 +64,16 @@ class SeStackOfSpirals3D(SequencePlugin):
         ),
         UIParam.RY: IntParam("ry", range_min=1, range_max=4),
         UIParam.RZ: IntParam("rz", range_min=1, range_max=4),
+        UIParam.user_name(0): Description("Dummy scans, -1 until steady state"),
+        UIParam.user_value(0): IntParam(
+            "n_dummy", range_min=-1, range_max=4096, automatic=-1
+        ),
+        UIParam.user_name(3): Description("Partial Fourier z"),
+        UIParam.user_value(3): FloatParam(
+            "partial_fourier_z", range_min=0.75, range_max=1.0, range_incr=0.01
+        ),
+        UIParam.user_name(5): Description("ACS lines z"),
+        UIParam.user_value(5): IntParam("n_acs_z", range_min=0, range_max=128),
     }
     if VARIABLE_DENSITY:
         protocol |= {
@@ -78,7 +83,16 @@ class SeStackOfSpirals3D(SequencePlugin):
             ),
         }
 
-    protocol |= user_entries(app, protocol)
-
     def evaluate(self, system, protocol):
-        return evaluation(self, system, protocol, stack_of_spirals)
+        args = protocol.arguments
+        args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
+        args["density"] = DENSITY
+        return evaluation(
+            self, system, protocol, se_stack_of_spirals3d, args, stack_of_spirals
+        )
+
+    def generate(self, system, protocol):
+        args = protocol.arguments
+        args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
+        args["density"] = DENSITY
+        return se_stack_of_spirals3d(system, **args)

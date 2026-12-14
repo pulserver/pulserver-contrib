@@ -1,6 +1,7 @@
 """pypulseqpp's 2D PROPELLER spin echo bound to the scanner UI."""
 
 from pulserver.design import (
+    Description,
     FloatParam,
     IntParam,
     SequencePlugin,
@@ -8,7 +9,6 @@ from pulserver.design import (
     TimeParam,
 )
 from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam
-from pulserver.tools import user_entries
 
 from pulserver_contrib._evaluation import evaluation, propeller_2d
 from pulserver_contrib.apps.se_propeller2d import se_propeller2d
@@ -52,9 +52,16 @@ class SePropeller2D(SequencePlugin):
             "slice_thickness", unit="mm", scale=1e-3, range_min=1.0, range_max=20.0
         ),
         UIParam.RY: IntParam("ry", range_min=1, range_max=4),
+        UIParam.user_name(0): Description("Dummy scans, -1 until steady state"),
+        UIParam.user_value(0): IntParam(
+            "n_dummy", range_min=-1, range_max=4096, automatic=-1
+        ),
     }
 
-    protocol |= user_entries(app, protocol)
-
     def evaluate(self, system, protocol):
-        return evaluation(self, system, protocol, propeller_2d)
+        args = protocol.arguments
+        return evaluation(self, system, protocol, se_propeller2d, args, propeller_2d)
+
+    def generate(self, system, protocol):
+        args = protocol.arguments
+        return se_propeller2d(system, **args)

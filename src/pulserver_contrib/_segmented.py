@@ -1,60 +1,24 @@
-"""The triggered, segmented 3D balanced SSFP of the MRA plugins: the app each binds and its evaluation."""
+"""The evaluation of the triggered, segmented 3D balanced SSFP of the MRA plugins."""
 
 from __future__ import annotations
 
-import functools
-import inspect
 import math
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from typing import Any
 
 import numpy as np
 import pypulseqpp as pp
 from pulserver.design import Evaluation, RfLayout
 from pulserver.protocol import UIParam
-from pulserver.tools import achieved, arguments, extremes
-
-
-def specialised(
-    app: Callable[..., Any],
-    fixed: Mapping[str, Any],
-    defaults: Mapping[str, Any],
-    period: tuple[str, float, Callable[[float], float]],
-) -> Callable[..., Any]:
-    """Return ``app`` with ``fixed`` arguments bound, ``defaults`` changed and its trigger period taken from a rate.
-
-    ``period`` is ``(name, default, to_period)``: the argument the returned
-    function takes in place of ``trigger_period``, its default, and the
-    conversion from it to the period in seconds.
-    """
-    name, default, to_period = period
-    signature = inspect.signature(app)
-    parameters = []
-    for p in signature.parameters.values():
-        if p.name in fixed:
-            continue
-        if p.name == "trigger_period":
-            parameters.append(p.replace(name=name, default=default))
-        elif p.name in defaults:
-            parameters.append(p.replace(default=defaults[p.name]))
-        else:
-            parameters.append(p)
-    stated = signature.replace(parameters=parameters)
-
-    @functools.wraps(app)
-    def bound(*args: Any, **kwargs: Any) -> Any:
-        values = stated.bind(*args, **kwargs)
-        values.apply_defaults()
-        given = dict(values.arguments)
-        given["trigger_period"] = to_period(given.pop(name))
-        return app(**given, **fixed)
-
-    bound.__signature__ = stated  # type: ignore[attr-defined]
-    return bound
+from pulserver.tools import achieved, extremes
 
 
 def segmented_evaluation(
-    plugin: Any, system: Any, protocol: Any, **fixed: Any
+    plugin: Any,
+    system: Any,
+    protocol: Any,
+    app: Callable[..., Any],
+    args: dict[str, Any],
 ) -> Evaluation:
     """Evaluate a segmented scan from the design of one segment of its centre and edge views.
 
@@ -65,16 +29,16 @@ def segmented_evaluation(
     segment: the designed segment's preparations, ramp and views, and one
     excitation more per view left out.
 
-    ``fixed`` are arguments the plugin passes its app beside the protocol's.
+    ``args`` are the arguments ``generate()`` designs ``protocol`` with by
+    ``app(system, **args)``.
 
     Raises
     ------
     ValueError
         If a segment is longer than the trigger period.
     """
-    a = arguments(plugin, protocol)
-    one = extremes(a, "y", "z") | {"views_per_segment": 1 << 20}
-    [designed] = plugin.app(system, **(protocol.arguments | one | fixed))
+    one = extremes(args, "y", "z") | {"views_per_segment": 1 << 20}
+    [designed] = app(system, **(args | one))
     tr = designed.definitions["TR"][0]
     period = designed.definitions["TriggerPeriod"][0]
     adc = designed.evaluate_labels(evolution="adc")
@@ -82,16 +46,15 @@ def segmented_evaluation(
     lines = np.atleast_1d(adc["LIN"])
     views = int(lines.size - np.count_nonzero(np.broadcast_to(navigators, lines.shape)))
     calibrating, imaging = pp.count_cartesian_plane_sampling(
-        (a["n_y"], a["n_z"]),
-        (a["ry"], a["rz"]),
-        (a["n_acs_y"], a["n_acs_z"]),
-        caipi_shift=a["caipi_shift"],
-        partial_fourier=(a["partial_fourier_y"], a["partial_fourier_z"]),
+        (args["n_y"], args["n_z"]),
+        (args["ry"], args["rz"]),
+        (args["n_acs_y"], args["n_acs_z"]),
+        caipi_shift=args["caipi_shift"],
+        partial_fourier=(args["partial_fourier_y"], args["partial_fourier_z"]),
         elliptical=True,
-        elliptical_acs=a["elliptical_acs"],
     )
     total = calibrating + imaging
-    segments = math.ceil(total / int(a["views_per_segment"]))
+    segments = math.ceil(total / int(args["views_per_segment"]))
     # The views are dealt into segments of equal size, the first the largest.
     per_segment = math.ceil(total / segments)
     left_out = max(per_segment - views, 0)
