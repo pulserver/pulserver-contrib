@@ -24,7 +24,8 @@ SMALL = {"nx": 64, "ny": 32, "nslices": 16, "TR": TRPreset.MINIMUM}
 def _excitations(path):
     plugin = load_sequence_plugin(path)
     wire = {k: e.value for k, e in plugin.listing().items() if e.editable}
-    protocol = Protocol.from_wire(plugin.protocol, wire | SMALL, SYSTEM)
+    wire.update(SMALL)
+    protocol = Protocol.from_wire(plugin.protocol, wire, SYSTEM)
     designed = plugin.generate(SYSTEM, protocol)
     main = designed if isinstance(designed, pp.Sequence) else designed[-1]
     instances = main.rf_instances()

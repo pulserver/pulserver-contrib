@@ -36,8 +36,10 @@ def segmented_evaluation(
     ValueError
         If a segment is longer than the trigger period.
     """
-    one = edge_arguments(args, "y", "z") | {"views_per_segment": 1 << 20}
-    [designed] = app(system, **(args | one))
+    one = dict(args)
+    one.update(edge_arguments(args, "y", "z"))
+    one["views_per_segment"] = 1 << 20
+    [designed] = app(system, **one)
     tr = designed.definitions["TR"][0]
     period = designed.definitions["TriggerPeriod"][0]
     adc = designed.evaluate_labels(evolution="adc")

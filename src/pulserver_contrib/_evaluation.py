@@ -60,7 +60,9 @@ def evaluation(
     banded = UIParam.EXSAT_MASK in plugin.protocol
     timed = UIParam.TR in plugin.protocol
     if "n_slices" not in args:
-        main = app(system, **(args | one))
+        designed = dict(args)
+        designed.update(one)
+        main = app(system, **designed)
         _, duration = _repetitions_of(main)
         values = achieved_values(plugin, main)
         grad = timed and GradRepetition.from_sequence(main, "main", values[UIParam.TR])
@@ -71,8 +73,11 @@ def evaluation(
             grad_layout=GradLayout.from_repetitions([grad or None]),
             sequence=main,
         )
-    one |= {"n_slices": 1, "tr": None}
-    main = app(system, **(args | one))
+    designed = dict(args)
+    designed.update(one)
+    designed["n_slices"] = 1
+    designed["tr"] = None
+    main = app(system, **designed)
     shot, tr = main.definitions["TR"][0], args["tr"]
     raster = system.block_duration_raster
     if tr is not None and pp.round_to_raster(tr - shot, raster) < 0:
@@ -111,7 +116,9 @@ def _views(n: int, acceleration: int, n_acs: int, partial_fourier: float) -> int
 def cartesian_2d(args: dict[str, Any]) -> tuple[dict[str, Any], int]:
     """Centre and edge lines of a 2D Cartesian scan, and its lines."""
     lines = _views(args["n_y"], args["ry"], args["n_acs_y"], args["partial_fourier_y"])
-    return {"n_dummy": 0} | edge_arguments(args, "y"), lines
+    one = {"n_dummy": 0}
+    one.update(edge_arguments(args, "y"))
+    return one, lines
 
 
 def cartesian_3d(args: dict[str, Any]) -> tuple[dict[str, Any], int]:
@@ -132,7 +139,8 @@ def cartesian_3d(args: dict[str, Any]) -> tuple[dict[str, Any], int]:
     )
     waved = args.get("wave_amplitude", 0.0) > 0 and args.get("wave_cycles", 0) > 0
     references = calibrating if waved else 0
-    one = {"n_dummy": 0} | edge_arguments(args, "y", "z")
+    one = {"n_dummy": 0}
+    one.update(edge_arguments(args, "y", "z"))
     return one, references + calibrating + imaging
 
 
@@ -197,7 +205,9 @@ def stack_of_stars(args: dict[str, Any]) -> tuple[dict[str, Any], int]:
     partitions = _views(
         args["n_z"], args["rz"], args["n_acs_z"], args["partial_fourier_z"]
     )
-    one = {"n_dummy": 0} | edge_arguments(args, "z") | {"ry": _turned(nyquist)}
+    one = {"n_dummy": 0}
+    one.update(edge_arguments(args, "z"))
+    one["ry"] = _turned(nyquist)
     return one, spokes * partitions
 
 
@@ -214,11 +224,10 @@ def stack_of_blades(args: dict[str, Any]) -> tuple[dict[str, Any], int]:
     partitions = _views(
         args["n_z"], args["rz"], args["n_acs_z"], args["partial_fourier_z"]
     )
-    one = (
-        {"n_dummy": 0}
-        | edge_arguments(args, "z")
-        | {"ry": _turned(_nyquist_spokes(args["n"])), "blade_width": 1}
-    )
+    one = {"n_dummy": 0}
+    one.update(edge_arguments(args, "z"))
+    one["ry"] = _turned(_nyquist_spokes(args["n"]))
+    one["blade_width"] = 1
     return one, blades * width * partitions
 
 
@@ -228,5 +237,7 @@ def stack_of_spirals(args: dict[str, Any]) -> tuple[dict[str, Any], int]:
     partitions = _views(
         args["n_z"], args["rz"], args["n_acs_z"], args["partial_fourier_z"]
     )
-    one = {"n_dummy": 0} | edge_arguments(args, "z") | {"ry": _turned(args["n_shots"])}
+    one = {"n_dummy": 0}
+    one.update(edge_arguments(args, "z"))
+    one["ry"] = _turned(args["n_shots"])
     return one, interleaves * partitions

@@ -5,18 +5,14 @@ import math
 import numpy as np
 import pypulseqpp as pp
 from pulserver.design import (
-    AveragesParam,
-    Description,
+    DropdownFloat,
     Evaluation,
-    FloatParam,
-    IntParam,
     RfLayout,
     SequencePlugin,
-    StatedParam,
-    TimeParam,
-    declare_option,
+    TypeInFloat,
+    TypeInInt,
 )
-from pulserver.protocol import ImagingMode, TRPreset, UIParam
+from pulserver.protocol import ImagingMode, TRPreset, UIParam, UserKey
 from pulserver.tools import achieved_values
 from pypulseqpp import sequences
 
@@ -27,56 +23,71 @@ from pulserver_contrib.apps.zte3d import (
     zte3d,
 )
 
-#: Order of the spokes over the sphere, ``"spiral"``, ``"meridian"`` or ``"quiet"``.
-SCHEME = declare_option(
-    "scheme",
-    "quiet",
-    choices=("spiral", "meridian", "quiet"),
-    user=43,
-    label="Spoke order",
-)
+#: Order of the spokes over the sphere, by the value of the ``scheme`` option.
+SCHEMES = ("spiral", "meridian", "quiet")
 
-#: Order of the shells, ``"sequential"``, ``"golden"`` or ``"raga"``: under golden ratio
-#: order every run of consecutive shells covers the sphere evenly, for a
+#: Order of the shells, by the value of the ``ordering`` option: under golden
+#: ratio order every run of consecutive shells covers the sphere evenly, for a
 #: sliding-window reconstruction, and ``r`` keeps the first shells. ``"raga"``
 #: plays the same order on the nearest generalized Fibonacci number of shells,
 #: where it also stays golden from one repetition of the set into the next.
-ORDERING = declare_option(
-    "ordering",
-    "sequential",
-    choices=("sequential", "golden", "raga"),
-    user=39,
-    label="View order",
-)
+ORDERINGS = ("sequential", "golden", "raga")
 
 
 class Zte3D(SequencePlugin):
     app = zte3d
     protocol = {
-        UIParam.IMAGING_MODE: StatedParam(ImagingMode.THREE_D),
-        UIParam.FLIP: FloatParam(
+        UIParam.IMAGING_MODE: ImagingMode.THREE_D,
+        UIParam.FLIP: TypeInFloat(
             "flip_angle_deg", unit="deg", range_min=0.5, range_max=30.0
         ),
-        UIParam.TR: TimeParam(
-            "tr", range_min=100, range_max=20_000, presets={TRPreset.MINIMUM: None}
+        UIParam.TR: DropdownFloat(
+            "tr",
+            unit="ms",
+            scale=1e-3,
+            range_min=0.1,
+            range_max=20.0,
+            presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.BANDWIDTH: FloatParam(
+        UIParam.BANDWIDTH: TypeInFloat(
             "readout_bandwidth_hz", unit="Hz", range_min=1e4, range_max=1e6
         ),
-        UIParam.FOV: FloatParam(
+        UIParam.FOV: TypeInFloat(
             "fov", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
         ),
-        UIParam.NX: IntParam("n", range_min=32, range_max=512, range_incr=2),
-        UIParam.RY: IntParam("r", range_min=1, range_max=8),
-        UIParam.user_name(0): Description("Dummy scans, -1 until steady state"),
-        UIParam.user_value(0): IntParam(
-            "n_dummy", range_min=-1, range_max=4096, automatic=-1
+        UIParam.NX: TypeInInt("n", range_min=32, range_max=512, range_incr=2),
+        UIParam.RY: TypeInInt("r", range_min=1, range_max=8),
+        UserKey.USER0: TypeInInt(
+            "n_dummy",
+            range_min=-1,
+            range_max=4096,
+            automatic=-1,
+            description="Dummy scans, -1 until steady state",
         ),
-        UIParam.user_name(6): Description("Readout oversampling"),
-        UIParam.user_value(6): FloatParam(
-            "readout_oversampling", range_min=1.0, range_max=4.0, range_incr=0.1
+        UserKey.USER6: TypeInFloat(
+            "readout_oversampling",
+            range_min=1.0,
+            range_max=4.0,
+            range_incr=0.1,
+            description="Readout oversampling",
         ),
-        UIParam.NEX: AveragesParam(),
+        UserKey.USER43: TypeInInt(
+            "scheme",
+            range_min=0,
+            range_max=len(SCHEMES) - 1,
+            default=SCHEMES.index("quiet"),
+            reload=True,
+            description="Spoke order: 0 spiral, 1 meridian, 2 quiet",
+        ),
+        UserKey.USER39: TypeInInt(
+            "ordering",
+            range_min=0,
+            range_max=len(ORDERINGS) - 1,
+            default=0,
+            reload=True,
+            description="View order: 0 sequential, 1 golden, 2 raga",
+        ),
+        UIParam.NEX: TypeInInt(range_min=1, range_max=16),
     }
 
     def evaluate(self, system, protocol):
@@ -86,8 +97,8 @@ class Zte3D(SequencePlugin):
         # are designed, with the TR of the scan, and a shell lasts that design
         # and one TR for each view after its second.
         args = protocol.arguments
-        args["scheme"] = SCHEME
-        args["ordering"] = ORDERING
+        args["scheme"] = SCHEMES[self.options["scheme"]]
+        args["ordering"] = ORDERINGS[self.options["ordering"]]
         n_shots = max(1, math.ceil(math.pi * (args["n"] - 1)))
         if args["ordering"] == "raga":
             n_shots = pp.calc_raga_size(n_shots, tiny_index=1)
@@ -125,6 +136,6 @@ class Zte3D(SequencePlugin):
 
     def generate(self, system, protocol):
         args = protocol.arguments
-        args["scheme"] = SCHEME
-        args["ordering"] = ORDERING
+        args["scheme"] = SCHEMES[self.options["scheme"]]
+        args["ordering"] = ORDERINGS[self.options["ordering"]]
         return zte3d(system, **args)
