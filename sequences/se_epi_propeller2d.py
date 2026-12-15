@@ -9,12 +9,13 @@ from pulserver.design import (
     Evaluation,
     FloatParam,
     IntParam,
+    RfLayout,
     SequencePlugin,
     StatedParam,
     TimeParam,
 )
 from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam
-from pulserver.tools import achieved, dummies, rf_layout
+from pulserver.tools import achieved, dummies
 
 from pulserver_contrib.apps.se_epi_propeller2d import (
     se_epi_propeller2d,
@@ -86,7 +87,7 @@ class SeEpiPropeller2D(SequencePlugin):
         return Evaluation(
             protocol.replace(achieved(self, main) | {UIParam.TR: max(passes)}),
             (dummies(args, max(passes)) + blades) * sum(passes),
-            rf_layout=rf_layout(main, copies=max(sizes), period=max(passes)),
+            rf_layout=RfLayout.of(main, copies=max(sizes), period=max(passes)),
             sequence=main,
         )
 

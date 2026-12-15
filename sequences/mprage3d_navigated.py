@@ -8,13 +8,14 @@ from pulserver.design import (
     Evaluation,
     FloatParam,
     IntParam,
+    RfLayout,
     SequencePlugin,
     StatedParam,
     TimeParam,
     option,
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
-from pulserver.tools import achieved, extremes, rf_layout
+from pulserver.tools import achieved, edge_arguments
 from pulserver.tools._evaluation import waved
 from pulserver.tools._user import OPTIONS
 from pypulseqpp.sequences.sequence.mprage3D_sequence import ORDERINGS, mprage3d
@@ -161,11 +162,11 @@ class NavigatedMprage3D(SequencePlugin):
         # are bounded by shots of the centre and edge lines at the centre and
         # edge partitions, which are short: they are the representative
         # sequence, and take less to check than the shot.
-        edges = mprage3d(system, **(args | one | extremes(args, "y", "z")))
+        edges = mprage3d(system, **(args | one | edge_arguments(args, "y", "z")))
         return Evaluation(
             protocol.replace(achieved(self, shot)),
             (args["n_dummy"] + references + trains) * shot.duration()[0],
-            rf_layout=rf_layout(shot),
+            rf_layout=RfLayout.of(shot),
             sequence=edges,
         )
 

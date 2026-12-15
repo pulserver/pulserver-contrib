@@ -7,17 +7,17 @@ from collections.abc import Callable
 from typing import Any
 
 import pypulseqpp as pp
-from pulserver.design import Evaluation, GradLayout, Protocol, SequencePlugin
-from pulserver.protocol import UIParam
-from pulserver.tools import (
-    achieved,
-    dummies,
-    extremes,
-    grad_repetition,
-    repetitions_of,
-    rf_layout,
+from pulserver.design import (
+    Evaluation,
+    GradLayout,
+    GradRepetition,
+    Protocol,
+    RfLayout,
+    SequencePlugin,
 )
-from pulserver.tools._evaluation import packets, turned, waved
+from pulserver.protocol import UIParam
+from pulserver.tools import achieved, dummies, edge_arguments
+from pulserver.tools._evaluation import packets, repetitions_of, turned, waved
 
 #: Arguments that design the repetitions an evaluation reads, and the number
 #: of repetitions the scan plays, from the arguments of the full design.
@@ -40,7 +40,7 @@ def evaluation(
     are played before them (:func:`dummies`). The entries the design achieves
     are read from it, the RF layout is its first TR, and it is the
     evaluation's representative sequence: a Cartesian sequence plays the
-    views of :func:`extremes`, and one that turns a readout about the slice
+    views of :func:`~pulserver.tools.edge_arguments`, and one that turns a readout about the slice
     axis plays it in :data:`DIRECTIONS` directions (:func:`turned`).
 
     A sequence with slices is designed for one slice at the shortest TR,
@@ -49,7 +49,7 @@ def evaluation(
     shot once per slice of the largest packet.
 
     Where the plugin declares the TR, the gradient layout is the heaviest
-    repetition of that design (:func:`grad_repetition`) over the TR: once,
+    repetition of that design (:meth:`~pulserver.design.GradRepetition.of`) over the TR: once,
     or once per shot of the largest packet.
 
     Raises
@@ -64,11 +64,11 @@ def evaluation(
         main = app(system, **(args | one))
         _, duration = repetitions_of(main)
         values = achieved(plugin, main)
-        grad = timed and grad_repetition(main, "main", values[UIParam.TR])
+        grad = timed and GradRepetition.of(main, "main", values[UIParam.TR])
         return Evaluation(
             protocol.replace(values),
             (dummies(args, duration) + repetitions) * duration,
-            rf_layout=rf_layout(main, banded=banded),
+            rf_layout=RfLayout.of(main, banded=banded),
             grad_layout=GradLayout.of([grad or None]),
             sequence=main,
         )
@@ -85,7 +85,7 @@ def evaluation(
     values = achieved(plugin, main)
     if UIParam.TR in values:
         values[UIParam.TR] = max(cycles)
-    grad = timed and grad_repetition(
+    grad = timed and GradRepetition.of(
         main,
         "main",
         max(cycles),
@@ -94,7 +94,9 @@ def evaluation(
     return Evaluation(
         protocol.replace(values),
         (dummies(args, max(cycles)) + repetitions) * sum(cycles),
-        rf_layout=rf_layout(main, copies=max(sizes), period=max(cycles), banded=banded),
+        rf_layout=RfLayout.of(
+            main, copies=max(sizes), period=max(cycles), banded=banded
+        ),
         grad_layout=GradLayout.of([grad or None]),
         sequence=main,
     )
@@ -110,7 +112,7 @@ def _views(n: int, acceleration: int, n_acs: int, partial_fourier: float) -> int
 def cartesian_2d(args: dict[str, Any]) -> tuple[dict[str, Any], int]:
     """Centre and edge lines of a 2D Cartesian scan, and its lines."""
     lines = _views(args["n_y"], args["ry"], args["n_acs_y"], args["partial_fourier_y"])
-    return {"n_dummy": 0} | extremes(args, "y"), lines
+    return {"n_dummy": 0} | edge_arguments(args, "y"), lines
 
 
 def cartesian_3d(args: dict[str, Any]) -> tuple[dict[str, Any], int]:
@@ -118,7 +120,7 @@ def cartesian_3d(args: dict[str, Any]) -> tuple[dict[str, Any], int]:
 
     Under the wave the views include the wave-free calibration region. The
     views are counted with the app's ``sampling``, a lattice where it takes
-    none; the views designed are a lattice's (:func:`extremes`).
+    none; the views designed are a lattice's (:func:`~pulserver.tools.edge_arguments`).
     """
     calibrating, imaging = pp.count_cartesian_plane_sampling(
         (args["n_y"], args["n_z"]),
@@ -130,7 +132,7 @@ def cartesian_3d(args: dict[str, Any]) -> tuple[dict[str, Any], int]:
         sampling=args.get("sampling", "lattice"),
     )
     references = calibrating if waved(args) else 0
-    one = {"n_dummy": 0} | extremes(args, "y", "z")
+    one = {"n_dummy": 0} | edge_arguments(args, "y", "z")
     return one, references + calibrating + imaging
 
 
@@ -172,7 +174,7 @@ def stack_of_stars(args: dict[str, Any]) -> tuple[dict[str, Any], int]:
     partitions = _views(
         args["n_z"], args["rz"], args["n_acs_z"], args["partial_fourier_z"]
     )
-    one = {"n_dummy": 0} | extremes(args, "z") | {"ry": turned(nyquist)}
+    one = {"n_dummy": 0} | edge_arguments(args, "z") | {"ry": turned(nyquist)}
     return one, spokes * partitions
 
 
@@ -191,7 +193,7 @@ def stack_of_blades(args: dict[str, Any]) -> tuple[dict[str, Any], int]:
     )
     one = (
         {"n_dummy": 0}
-        | extremes(args, "z")
+        | edge_arguments(args, "z")
         | {"ry": turned(_nyquist_spokes(args["n"])), "blade_width": 1}
     )
     return one, blades * width * partitions
@@ -203,5 +205,5 @@ def stack_of_spirals(args: dict[str, Any]) -> tuple[dict[str, Any], int]:
     partitions = _views(
         args["n_z"], args["rz"], args["n_acs_z"], args["partial_fourier_z"]
     )
-    one = {"n_dummy": 0} | extremes(args, "z") | {"ry": turned(args["n_shots"])}
+    one = {"n_dummy": 0} | edge_arguments(args, "z") | {"ry": turned(args["n_shots"])}
     return one, interleaves * partitions

@@ -22,9 +22,14 @@ from pulserver.protocol import (
     TRPreset,
     UIParam,
 )
-from pulserver.tools import achieved, dummies, echo_train_layout, extremes, one_train
+from pulserver.tools import achieved, dummies, echo_train_layout, edge_arguments
 from pulserver.tools._evaluation import waved
-from pulserver.tools._fse import bounding_train, check_centre_first, solved_train
+from pulserver.tools._fse import (
+    bounding_train,
+    check_centre_first,
+    one_train,
+    solved_train,
+)
 from pulserver.tools._user import OPTIONS, OWN
 from pypulseqpp.sequences.sequence.fse3D_sequence import (
     fse3d,
@@ -210,7 +215,7 @@ class NavigatedFse3D(SequencePlugin):
         centre = {"ry": args["n_y"], "rz": args["n_z"], "n_acs_y": 0, "n_acs_z": 0}
         # The angles depend on no TR: one solve serves every TR asked for.
         solved = args | one | centre | {"busse_optimize": False, "tr": None}
-        one |= extremes(args, "y", "z") | bounding_train(
+        one |= edge_arguments(args, "y", "z") | bounding_train(
             args, args["busse_maximum_angle_deg"]
         )
         train, representative = one_train(fse3d, system, args | one, args)

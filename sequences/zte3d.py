@@ -10,13 +10,14 @@ from pulserver.design import (
     Evaluation,
     FloatParam,
     IntParam,
+    RfLayout,
     SequencePlugin,
     StatedParam,
     TimeParam,
     option,
 )
 from pulserver.protocol import ImagingMode, TRPreset, UIParam
-from pulserver.tools import achieved, rf_layout
+from pulserver.tools import achieved
 from pulserver.tools._user import OPTIONS
 from pypulseqpp import sequences
 
@@ -114,7 +115,7 @@ class Zte3D(SequencePlugin):
         return Evaluation(
             protocol.replace(achieved(self, main)),
             shells * shell,
-            rf_layout=rf_layout(main),
+            rf_layout=RfLayout.of(main),
             sequence=main,
         )
 
