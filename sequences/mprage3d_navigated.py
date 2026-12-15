@@ -16,7 +16,7 @@ from pulserver.design import (
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
 from pulserver.tools import achieved_values, edge_arguments
-from pypulseqpp.sequences.sequence.mprage3D_sequence import ORDERINGS, mprage3d
+from pypulseqpp.sequences.sequence.mprage3D_sequence import Ordering, mprage3d
 
 #: Wave-CAIPI: sinusoidal gradients on the phase- and partition-encoding axes
 #: during each readout, the calibration region acquired first without them;
@@ -27,7 +27,11 @@ WAVE = declare_option("wave", False, user=37, label="Wave-CAIPI")
 #: CAIPIRINHA lattice read centre-out, or ``"shuffling"``, Poisson-disc views
 #: in random order for a time-resolved reconstruction.
 ORDERING = declare_option(
-    "ordering", "radial", choices=ORDERINGS, user=39, label="View order"
+    "ordering",
+    "radial",
+    choices=tuple(choice.value for choice in Ordering),
+    user=39,
+    label="View order",
 )
 
 

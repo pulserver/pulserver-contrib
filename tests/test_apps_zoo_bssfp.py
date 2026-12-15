@@ -9,6 +9,7 @@ import pypulseqpp as pp
 import pytest
 from apps import sequences
 from pypulseqpp import cli
+from pypulseqpp.sequences.sequence.bssfp2D_sequence import BALANCED_T2_S
 
 bssfp2d = sequences.bssfp2D_sequence
 bssfp3d = sequences.bssfp3D_sequence
@@ -483,7 +484,7 @@ def test_the_chain_alternates_catalysts_and_cycles(n_cycles):
 
 def test_the_chain_is_written_as_files_linked_through_next_sequence(tmp_path):
     chain = chain_3d()
-    paths = sequences.write(tmp_path / "scan.seq", chain)
+    paths = pp.io.write(chain, tmp_path / "scan.seq")
     files = []
     for path in paths:
         seq = pp.Sequence(system=chain[0].system)
@@ -666,7 +667,7 @@ def test_default_bssfp2d_dummies_reach_the_balanced_steady_state_unless_triggere
         else sequences.steady_state_dummies(
             recorded(seq, "TR"),
             45.0,
-            t2_s=sequences.STEADY_STATE_T2_S,
+            t2_s=BALANCED_T2_S,
             tolerance=bssfp2d.STEADY_STATE_TOLERANCE,
         )
     )
@@ -680,7 +681,7 @@ def test_default_retrospective_dummies_last_at_most_one_heartbeat():
     full = sequences.steady_state_dummies(
         tr,
         45.0,
-        t2_s=sequences.STEADY_STATE_T2_S,
+        t2_s=BALANCED_T2_S,
         tolerance=bssfp2d.STEADY_STATE_TOLERANCE,
     )
 
