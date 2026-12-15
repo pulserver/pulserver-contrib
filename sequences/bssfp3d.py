@@ -16,10 +16,7 @@ from pulserver.design import (
     TimeParam,
 )
 from pulserver.protocol import Excitation, ImagingMode, TRPreset, UIParam
-from pulserver.tools import achieved, edge_arguments
-from pulserver.tools._bands import band_clear_design
-from pulserver.tools._evaluation import repetitions_of
-from pulserver.tools._user import OWN
+from pulserver.tools import achieved, band_clear_design, edge_arguments
 
 from pulserver_contrib.apps.bssfp3d import bssfp3d
 
@@ -60,8 +57,8 @@ class Bssfp3D(SequencePlugin):
         ),
         UIParam.RY: IntParam("ry", range_min=1, range_max=4),
         UIParam.RZ: IntParam("rz", range_min=1, range_max=4),
-        UIParam.user_name(OWN): Description("Phase cycles"),
-        UIParam.user_value(OWN): IntParam("n_phase_cycles", range_min=1, range_max=4),
+        UIParam.user_name(12): Description("Phase cycles"),
+        UIParam.user_value(12): IntParam("n_phase_cycles", range_min=1, range_max=4),
         UIParam.user_name(0): Description("Dummy scans, -1 until steady state"),
         UIParam.user_value(0): IntParam(
             "n_dummy", range_min=-1, range_max=4096, automatic=-1
@@ -96,7 +93,8 @@ class Bssfp3D(SequencePlugin):
         args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
         one = {"n_phase_cycles": 1} | edge_arguments(args, "y", "z")
         catalyst, views = band_clear_design(bssfp3d, system, args | one)
-        _, repetition = repetitions_of(views)
+        total = views.duration()[0]
+        repetition = total / max(1, round(total / views.definitions["TR"][0]))
         calibrating, imaging = pp.count_cartesian_plane_sampling(
             (args["n_y"], args["n_z"]),
             (args["ry"], args["rz"]),

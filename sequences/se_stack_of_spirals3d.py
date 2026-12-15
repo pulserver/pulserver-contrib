@@ -12,7 +12,6 @@ from pulserver.design import (
     option,
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
-from pulserver.tools._user import OPTIONS, OWN
 
 from pulserver_contrib._evaluation import evaluation, stack_of_spirals
 from pulserver_contrib.apps.se_stack_of_spirals3d import (
@@ -21,7 +20,7 @@ from pulserver_contrib.apps.se_stack_of_spirals3d import (
 
 #: Variable-density spirals: adds how much sparser the periphery is sampled
 #: than the centre as a user entry.
-VARIABLE_DENSITY = option("variable_density", False, **OPTIONS["variable_density"])
+VARIABLE_DENSITY = option("variable_density", False, user=42, label="Variable density")
 DENSITY = "variable" if VARIABLE_DENSITY else "constant"
 
 
@@ -79,8 +78,8 @@ class SeStackOfSpirals3D(SequencePlugin):
     }
     if VARIABLE_DENSITY:
         protocol |= {
-            UIParam.user_name(OWN): Description("Periphery undersampling"),
-            UIParam.user_value(OWN): FloatParam(
+            UIParam.user_name(12): Description("Periphery undersampling"),
+            UIParam.user_value(12): FloatParam(
                 "periphery_undersampling", range_min=1.0, range_max=8.0, range_incr=0.1
             ),
         }

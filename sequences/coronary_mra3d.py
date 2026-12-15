@@ -14,14 +14,13 @@ from pulserver.design import (
     recon_parameters,
 )
 from pulserver.protocol import Excitation, ImagingMode, TriggerType, TRPreset, UIParam
-from pulserver.tools._user import OPTIONS, OWN
 
 from pulserver_contrib._segmented import segmented_evaluation
 from pulserver_contrib.apps.bssfp3d import bssfp3d
 
 #: An image navigator read during each segment's catalyst ramp: the
 #: reconstruction corrects each segment's respiratory displacement from it.
-NAVIGATOR = option("navigator", True, **OPTIONS["navigator"])
+NAVIGATOR = option("navigator", True, user=36, label="Navigator")
 
 
 class CoronaryMra3D(SequencePlugin):
@@ -94,8 +93,8 @@ class CoronaryMra3D(SequencePlugin):
         UIParam.PREP_TIME: TimeParam(
             "t2_prep_te", range_min=0, range_max=100_000, default=50_000
         ),
-        UIParam.user_name(OWN): Description("Views per heartbeat"),
-        UIParam.user_value(OWN): IntParam(
+        UIParam.user_name(12): Description("Views per heartbeat"),
+        UIParam.user_value(12): IntParam(
             "views_per_segment", range_min=4, range_max=256, default=30
         ),
         UIParam.user_name(0): Description("Dummy scans, -1 until steady state"),

@@ -18,7 +18,6 @@ from pulserver.design import (
 )
 from pulserver.protocol import ImagingMode, TRPreset, UIParam
 from pulserver.tools import achieved
-from pulserver.tools._user import OPTIONS
 from pypulseqpp import sequences
 
 from pulserver_contrib.apps.zte3d import (
@@ -30,7 +29,11 @@ from pulserver_contrib.apps.zte3d import (
 
 #: Order of the spokes over the sphere, ``"spiral"``, ``"meridian"`` or ``"quiet"``.
 SCHEME = option(
-    "scheme", "quiet", choices=("spiral", "meridian", "quiet"), **OPTIONS["scheme"]
+    "scheme",
+    "quiet",
+    choices=("spiral", "meridian", "quiet"),
+    user=43,
+    label="Spoke order",
 )
 
 #: Order of the shells, ``"sequential"``, ``"golden"`` or ``"raga"``: under golden ratio
@@ -42,7 +45,8 @@ ORDERING = option(
     "ordering",
     "sequential",
     choices=("sequential", "golden", "raga"),
-    **OPTIONS["ordering"],
+    user=39,
+    label="View order",
 )
 
 

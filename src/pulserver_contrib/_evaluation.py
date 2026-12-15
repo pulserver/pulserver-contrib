@@ -16,8 +16,7 @@ from pulserver.design import (
     SequencePlugin,
 )
 from pulserver.protocol import UIParam
-from pulserver.tools import achieved, dummies, edge_arguments
-from pulserver.tools._evaluation import packets, repetitions_of, turned, waved
+from pulserver.tools import achieved, dummies, edge_arguments, slice_packets
 
 #: Arguments that design the repetitions an evaluation reads, and the number
 #: of repetitions the scan plays, from the arguments of the full design.
@@ -41,11 +40,11 @@ def evaluation(
     are read from it, the RF layout is its first TR, and it is the
     evaluation's representative sequence: a Cartesian sequence plays the
     views of :func:`~pulserver.tools.edge_arguments`, and one that turns a readout about the slice
-    axis plays it in :data:`DIRECTIONS` directions (:func:`turned`).
+    axis plays it in :data:`DIRECTIONS` directions (:func:`_turned`).
 
     A sequence with slices is designed for one slice at the shortest TR,
     which is one shot, and the TR and the scan time follow from the packets
-    the shot deals the slices into (:func:`packets`). The layout repeats the
+    the shot deals the slices into (:func:`~pulserver.tools.slice_packets`). The layout repeats the
     shot once per slice of the largest packet.
 
     Where the plugin declares the TR, the gradient layout is the heaviest
@@ -62,7 +61,7 @@ def evaluation(
     timed = UIParam.TR in plugin.protocol
     if "n_slices" not in args:
         main = app(system, **(args | one))
-        _, duration = repetitions_of(main)
+        _, duration = _repetitions_of(main)
         values = achieved(plugin, main)
         grad = timed and GradRepetition.of(main, "main", values[UIParam.TR])
         return Evaluation(
@@ -81,7 +80,7 @@ def evaluation(
             f"the requested TR of {tr * 1e3:.3f} ms is shorter than the "
             f"{shot * 1e3:.3f} ms one slice takes"
         )
-    sizes, cycles = packets(args["n_slices"], tr, shot, raster)
+    sizes, cycles = slice_packets(args["n_slices"], tr, shot, raster)
     values = achieved(plugin, main)
     if UIParam.TR in values:
         values[UIParam.TR] = max(cycles)
@@ -131,9 +130,33 @@ def cartesian_3d(args: dict[str, Any]) -> tuple[dict[str, Any], int]:
         elliptical=args["elliptical_sampling"],
         sampling=args.get("sampling", "lattice"),
     )
-    references = calibrating if waved(args) else 0
+    waved = args.get("wave_amplitude", 0.0) > 0 and args.get("wave_cycles", 0) > 0
+    references = calibrating if waved else 0
     one = {"n_dummy": 0} | edge_arguments(args, "y", "z")
     return one, references + calibrating + imaging
+
+
+#: The directions a readout turned about the slice axis is designed in: the
+#: physical axis an oblique prescription puts most of a readout on reads, of
+#: the nearest of them, the cosine of half their spacing, within 2 %.
+DIRECTIONS = 8
+
+
+def _turned(count: int) -> int:
+    """Return the undersampling at which ``count`` readouts spread evenly in angle leave :data:`DIRECTIONS` of them, or all where they are fewer."""
+    return max(1, count // DIRECTIONS)
+
+
+def _repetitions_of(main: pp.Sequence) -> tuple[int, float]:
+    """Return how many repetitions ``main`` plays and how long each lasts, in seconds.
+
+    ``main`` plays whole repetitions of its ``TR`` definition and nothing
+    else; the delay closing each is rounded to the block raster, so one lasts
+    the definition or a raster more.
+    """
+    total = main.duration()[0]
+    count = max(1, round(total / main.definitions["TR"][0]))
+    return count, total / count
 
 
 def _nyquist_spokes(n: int) -> int:
@@ -150,7 +173,7 @@ def propeller_2d(args: dict[str, Any]) -> tuple[dict[str, Any], int]:
     """
     blades = math.ceil(math.pi * args["n"] / (2 * args["blade_width"]))
     lines = len(range(0, blades, args["ry"])) * args["blade_width"]
-    one = {"n_dummy": 0, "blade_width": 1, "ry": turned(_nyquist_spokes(args["n"]))}
+    one = {"n_dummy": 0, "blade_width": 1, "ry": _turned(_nyquist_spokes(args["n"]))}
     return one, lines
 
 
@@ -158,13 +181,13 @@ def radial_2d(args: dict[str, Any]) -> tuple[dict[str, Any], int]:
     """One spoke of a 2D radial scan, and its spokes."""
     nyquist = _nyquist_spokes(args["n"])
     spokes = len(range(0, nyquist, args["ry"]))
-    return {"n_dummy": 0, "ry": turned(nyquist)}, spokes
+    return {"n_dummy": 0, "ry": _turned(nyquist)}, spokes
 
 
 def spiral_2d(args: dict[str, Any]) -> tuple[dict[str, Any], int]:
     """One interleaf of a 2D spiral scan, and its interleaves."""
     interleaves = len(range(0, args["n_shots"], args["ry"]))
-    return {"n_dummy": 0, "ry": turned(args["n_shots"])}, interleaves
+    return {"n_dummy": 0, "ry": _turned(args["n_shots"])}, interleaves
 
 
 def stack_of_stars(args: dict[str, Any]) -> tuple[dict[str, Any], int]:
@@ -174,7 +197,7 @@ def stack_of_stars(args: dict[str, Any]) -> tuple[dict[str, Any], int]:
     partitions = _views(
         args["n_z"], args["rz"], args["n_acs_z"], args["partial_fourier_z"]
     )
-    one = {"n_dummy": 0} | edge_arguments(args, "z") | {"ry": turned(nyquist)}
+    one = {"n_dummy": 0} | edge_arguments(args, "z") | {"ry": _turned(nyquist)}
     return one, spokes * partitions
 
 
@@ -194,7 +217,7 @@ def stack_of_blades(args: dict[str, Any]) -> tuple[dict[str, Any], int]:
     one = (
         {"n_dummy": 0}
         | edge_arguments(args, "z")
-        | {"ry": turned(_nyquist_spokes(args["n"])), "blade_width": 1}
+        | {"ry": _turned(_nyquist_spokes(args["n"])), "blade_width": 1}
     )
     return one, blades * width * partitions
 
@@ -205,5 +228,5 @@ def stack_of_spirals(args: dict[str, Any]) -> tuple[dict[str, Any], int]:
     partitions = _views(
         args["n_z"], args["rz"], args["n_acs_z"], args["partial_fourier_z"]
     )
-    one = {"n_dummy": 0} | edge_arguments(args, "z") | {"ry": turned(args["n_shots"])}
+    one = {"n_dummy": 0} | edge_arguments(args, "z") | {"ry": _turned(args["n_shots"])}
     return one, interleaves * partitions

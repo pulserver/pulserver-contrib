@@ -16,7 +16,6 @@ from pulserver.design import (
     recon_parameters,
 )
 from pulserver.protocol import Excitation, ImagingMode, TriggerType, TRPreset, UIParam
-from pulserver.tools._user import OWN
 
 from pulserver_contrib._segmented import segmented_evaluation
 from pulserver_contrib.apps.bssfp3d import bssfp3d
@@ -97,12 +96,12 @@ class InflowMra3D(SequencePlugin):
         UIParam.PREP_TIME: TimeParam(
             "inversion_time", range_min=100_000, range_max=3_000_000, default=1_200_000
         ),
-        UIParam.user_name(OWN): Description("Views per breath"),
-        UIParam.user_value(OWN): IntParam(
+        UIParam.user_name(12): Description("Views per breath"),
+        UIParam.user_value(12): IntParam(
             "views_per_segment", range_min=4, range_max=512, default=80
         ),
-        UIParam.user_name(OWN + 1): Description("Inversion slab, mm"),
-        UIParam.user_value(OWN + 1): FloatParam(
+        UIParam.user_name(13): Description("Inversion slab, mm"),
+        UIParam.user_value(13): FloatParam(
             "inversion_thickness",
             unit="mm",
             scale=1e-3,
@@ -110,10 +109,8 @@ class InflowMra3D(SequencePlugin):
             range_max=500.0,
             default=150.0,
         ),
-        UIParam.user_name(OWN + 2): Description(
-            "Inversion slab offset along readout, mm"
-        ),
-        UIParam.user_value(OWN + 2): FloatParam(
+        UIParam.user_name(14): Description("Inversion slab offset along readout, mm"),
+        UIParam.user_value(14): FloatParam(
             "inversion_offset",
             unit="mm",
             scale=1e-3,
@@ -121,8 +118,8 @@ class InflowMra3D(SequencePlugin):
             range_max=250.0,
             default=-50.0,
         ),
-        UIParam.user_name(OWN + 3): Description("TI nulls venous blood at B0"),
-        UIParam.user_value(OWN + 3): BoolParam("null_venous_blood", default=True),
+        UIParam.user_name(15): Description("TI nulls venous blood at B0"),
+        UIParam.user_value(15): BoolParam("null_venous_blood", default=True),
         UIParam.user_name(0): Description("Dummy scans, -1 until steady state"),
         UIParam.user_value(0): IntParam(
             "n_dummy", range_min=-1, range_max=4096, automatic=-1
