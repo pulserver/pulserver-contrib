@@ -60,20 +60,17 @@ def evaluation(
         If the requested TR is shorter than one shot.
     """
     one, repetitions = repetition(args)
-    scaled = UIParam.FLIP in plugin.protocol
     banded = UIParam.EXSAT_MASK in plugin.protocol
     timed = UIParam.TR in plugin.protocol
     if "n_slices" not in args:
         main = app(system, **(args | one))
         _, duration = repetitions_of(main)
         values = achieved(plugin, main)
-        grad = timed and grad_repetition(
-            main, "main", values[UIParam.TR], control=UIParam.TR
-        )
+        grad = timed and grad_repetition(main, "main", values[UIParam.TR])
         return Evaluation(
             protocol.replace(values),
             (dummies(args, duration) + repetitions) * duration,
-            rf_layout=rf_layout(main, scaled, banded=banded),
+            rf_layout=rf_layout(main, banded=banded),
             grad_layout=GradLayout.of([grad or None]),
             sequence=main,
         )
@@ -95,14 +92,11 @@ def evaluation(
         "main",
         max(cycles),
         copies=max(sizes),
-        control=UIParam.TR,
     )
     return Evaluation(
         protocol.replace(values),
         (dummies(args, max(cycles)) + repetitions) * sum(cycles),
-        rf_layout=rf_layout(
-            main, scaled, copies=max(sizes), period=max(cycles), banded=banded
-        ),
+        rf_layout=rf_layout(main, copies=max(sizes), period=max(cycles), banded=banded),
         grad_layout=GradLayout.of([grad or None]),
         sequence=main,
     )
