@@ -70,7 +70,7 @@ def se_epi_propeller2d(
         Gap between adjacent slices (m); zero is contiguous.
     slice_order : {'sequential','reverse','interleaved','center_out','outside_in','random'}, default='interleaved'
         Order the slices of one pass are excited in, as
-        :func:`~pypulseqpp.make_traversal_order` visits them.
+        :func:`~pypulseqpp.make_loop_order` visits them.
     te : float | None, default=0.08
         Effective echo time, excitation centre to the blade's central
         line (s). ``None`` is as short as possible.
@@ -201,7 +201,7 @@ def se_epi_propeller2d(
     n_passes = -(-n_slices // per_pass)
     groups = [list(range(start, n_slices, n_passes)) for start in range(n_passes)]
     passes = [
-        [group[i] for i in pp.make_traversal_order(len(group), slice_order)]
+        [group[i] for i in pp.make_loop_order(len(group), slice_order)]
         for group in groups
     ]
     # Each slice of a pass closes with the wait that makes its shot tr / size,

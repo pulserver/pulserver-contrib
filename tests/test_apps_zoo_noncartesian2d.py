@@ -217,7 +217,7 @@ def test_each_line_of_an_epi_blade_carries_its_line_blade_and_slice():
     expected = [
         (line, s, b)
         for b in range(small["n_blades"])
-        for s in pp.make_traversal_order(2, "interleaved")
+        for s in pp.make_loop_order(2, "interleaved")
         for line in range(small["blade_width"])
     ]
     assert list(zip(lin, slc, seg, strict=True)) == expected
