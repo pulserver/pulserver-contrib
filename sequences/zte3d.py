@@ -13,7 +13,7 @@ from pulserver.design import (
     TypeInInt,
 )
 from pulserver.protocol import ImagingMode, TRPreset, UIParam, UserKey
-from pulserver.tools import achieved_values
+from pulserver.tools import readout_bandwidth
 from pypulseqpp import sequences
 
 from pulserver_contrib.apps.zte3d import (
@@ -135,8 +135,12 @@ class Zte3D(SequencePlugin):
         repetitions = sequences.steady_state_dummies(turn.tr, args["flip_angle_deg"])
         n_dummy = -(-repetitions // n_views)
         shells = n_dummy + len(range(0, n_shots, args["r"]))
+        values = {
+            UIParam.TR: main.definitions["TR"][0],
+            UIParam.BANDWIDTH: readout_bandwidth(main),
+        }
         return Evaluation(
-            protocol.replace(achieved_values(self, main)),
+            protocol.replace(values),
             shells * shell,
             rf_layout=RfLayout.from_sequence(main),
             sequence=main,

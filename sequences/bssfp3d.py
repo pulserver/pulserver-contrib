@@ -14,9 +14,8 @@ from pulserver.design import (
 )
 from pulserver.protocol import Excitation, ImagingMode, TRPreset, UIParam, UserKey
 from pulserver.tools import (
-    achieved_values,
     design_clear_of_forbidden_bands,
-    edge_arguments,
+    readout_bandwidth,
 )
 
 from pulserver_contrib.apps.bssfp3d import bssfp3d
@@ -143,7 +142,15 @@ class Bssfp3D(SequencePlugin):
         args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
         one = dict(args)
         one["n_phase_cycles"] = 1
-        one.update(edge_arguments(args, "y", "z"))
+        # Worst case: the centre and edge views of both phase-encoding axes (the
+        # largest phase encodes), without calibration views or partial Fourier.
+        one["ry"] = max(1, args["n_y"] // 2)
+        one["n_acs_y"] = 0
+        one["partial_fourier_y"] = 1.0
+        one["rz"] = max(1, args["n_z"] // 2)
+        one["n_acs_z"] = 0
+        one["partial_fourier_z"] = 1.0
+        one["caipi_shift"] = 0
         catalyst, views = design_clear_of_forbidden_bands(bssfp3d, system, one)
         total = views.duration()[0]
         repetition = total / max(1, round(total / views.definitions["TR"][0]))
@@ -156,8 +163,14 @@ class Bssfp3D(SequencePlugin):
             elliptical=True,
         )
         cycle = catalyst.duration()[0] + (calibrating + imaging) * repetition
-        values = achieved_values(self, views)
-        heaviest = GradRepetition.from_sequence(views, "main", values[UIParam.TR])
+        tr = views.definitions["TR"][0]
+        values = {
+            UIParam.TR: tr,
+            UIParam.BANDWIDTH: readout_bandwidth(views),
+            UIParam.SLICE_THICKNESS: views.definitions["FOV"][2]
+            / views.definitions["Matrix"][2],
+        }
+        heaviest = GradRepetition.from_sequence(views, "main", tr)
         return Evaluation(
             protocol.replace(values),
             args["n_phase_cycles"] * cycle,

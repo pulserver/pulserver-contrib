@@ -18,7 +18,7 @@ from pulserver.protocol import (
     UIParam,
     UserKey,
 )
-from pulserver.tools import achieved_values, edge_arguments
+from pulserver.tools import readout_bandwidth
 from pypulseqpp.sequences.sequence.mprage3D_sequence import Ordering, mprage3d
 
 #: Order of the views in the trains, by the value of the ``ordering`` option:
@@ -244,10 +244,23 @@ class NavigatedMprage3D(SequencePlugin):
         # edge partitions, which are short: they are the representative
         # sequence, and take less to check than the shot.
         edge_args = dict(one)
-        edge_args.update(edge_arguments(args, "y", "z"))
+        edge_args["ry"] = max(1, args["n_y"] // 2)
+        edge_args["n_acs_y"] = 0
+        edge_args["partial_fourier_y"] = 1.0
+        edge_args["rz"] = max(1, args["n_z"] // 2)
+        edge_args["n_acs_z"] = 0
+        edge_args["partial_fourier_z"] = 1.0
+        edge_args["caipi_shift"] = 0
         edges = mprage3d(system, **edge_args)
+        values = {
+            UIParam.TE: shot.definitions["TE"][0],
+            UIParam.TR: shot.definitions["TR"][0],
+            UIParam.BANDWIDTH: readout_bandwidth(shot),
+            UIParam.SLICE_THICKNESS: shot.definitions["FOV"][2]
+            / shot.definitions["Matrix"][2],
+        }
         return Evaluation(
-            protocol.replace(achieved_values(self, shot)),
+            protocol.replace(values),
             (args["n_dummy"] + references + trains) * shot.duration()[0],
             rf_layout=RfLayout.from_sequence(shot),
             sequence=edges,

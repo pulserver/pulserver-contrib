@@ -24,7 +24,7 @@ from pulserver.protocol import (
     UIParam,
     UserKey,
 )
-from pulserver.tools import achieved_values, dummy_count, edge_arguments, memoized
+from pulserver.tools import dummy_count, memoized, readout_bandwidth
 from pypulseqpp.sequences.sequence.fse3D_sequence import (
     fse3d,
 )
@@ -295,7 +295,13 @@ class NavigatedFse3D(SequencePlugin):
         solved["tr"] = None
         bounding = dict(args)
         bounding.update(one)
-        bounding.update(edge_arguments(args, "y", "z"))
+        bounding["ry"] = max(1, args["n_y"] // 2)
+        bounding["n_acs_y"] = 0
+        bounding["partial_fourier_y"] = 1.0
+        bounding["rz"] = max(1, args["n_z"] // 2)
+        bounding["n_acs_z"] = 0
+        bounding["partial_fourier_z"] = 1.0
+        bounding["caipi_shift"] = 0
         bounding.update(_bounding_train(args, args["busse_maximum_angle_deg"]))
         train, representative = _one_train(fse3d, system, bounding, args)
         tr = train.duration()[0]
@@ -314,8 +320,13 @@ class NavigatedFse3D(SequencePlugin):
         trains = -(-(calibrating + imaging) // args["etl"])
         references = -(-calibrating // args["etl"]) if self.options["wave"] else 0
         found = _solved_train(fse3d, system, solved)
-        values = achieved_values(self, train)
-        values[UIParam.TE] = found.te
+        values = {
+            UIParam.TE: found.te,
+            UIParam.TR: train.definitions["TR"][0],
+            UIParam.BANDWIDTH: readout_bandwidth(train),
+            UIParam.SLICE_THICKNESS: train.definitions["FOV"][2]
+            / train.definitions["Matrix"][2],
+        }
         return Evaluation(
             protocol.replace(values),
             (dummy_count(args, tr) + references + trains) * tr,
