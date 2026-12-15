@@ -1,6 +1,7 @@
 """pypulseqpp's stack-of-spirals spin echo bound to the scanner UI, its partitions counted by the number of slices."""
 
 from pulserver.design import (
+    AveragesParam,
     ChoiceParam,
     Description,
     FloatParam,
@@ -11,7 +12,7 @@ from pulserver.design import (
     option,
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
-from pulserver.tools import OPTIONS, OWN
+from pulserver.tools._user import OPTIONS, OWN
 
 from pulserver_contrib._evaluation import evaluation, stack_of_spirals
 from pulserver_contrib.apps.se_stack_of_spirals3d import (
@@ -74,6 +75,7 @@ class SeStackOfSpirals3D(SequencePlugin):
         ),
         UIParam.user_name(5): Description("ACS lines z"),
         UIParam.user_value(5): IntParam("n_acs_z", range_min=0, range_max=128),
+        UIParam.NEX: AveragesParam(),
     }
     if VARIABLE_DENSITY:
         protocol |= {

@@ -1,6 +1,7 @@
 """pypulseqpp's stack-of-blades spin echo bound to the scanner UI, its partitions counted by the number of slices."""
 
 from pulserver.design import (
+    AveragesParam,
     ChoiceParam,
     Description,
     FloatParam,
@@ -67,6 +68,7 @@ class SeStackOfBlades3D(SequencePlugin):
         ),
         UIParam.user_name(5): Description("ACS lines z"),
         UIParam.user_value(5): IntParam("n_acs_z", range_min=0, range_max=128),
+        UIParam.NEX: AveragesParam(),
     }
 
     def evaluate(self, system, protocol):

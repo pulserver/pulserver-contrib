@@ -14,12 +14,10 @@ from pulserver.tools import (
     dummies,
     extremes,
     grad_repetition,
-    packets,
     repetitions_of,
     rf_layout,
-    turned,
-    waved,
 )
+from pulserver.tools._evaluation import packets, turned, waved
 
 #: Arguments that design the repetitions an evaluation reads, and the number
 #: of repetitions the scan plays, from the arguments of the full design.

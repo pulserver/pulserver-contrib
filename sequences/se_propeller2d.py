@@ -1,6 +1,7 @@
 """pypulseqpp's 2D PROPELLER spin echo bound to the scanner UI."""
 
 from pulserver.design import (
+    AveragesParam,
     Description,
     FloatParam,
     IntParam,
@@ -56,6 +57,7 @@ class SePropeller2D(SequencePlugin):
         UIParam.user_value(0): IntParam(
             "n_dummy", range_min=-1, range_max=4096, automatic=-1
         ),
+        UIParam.NEX: AveragesParam(),
     }
 
     def evaluate(self, system, protocol):

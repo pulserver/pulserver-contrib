@@ -1,6 +1,7 @@
 """pypulseqpp's stack-of-stars spin echo bound to the scanner UI, its partitions counted by the number of slices."""
 
 from pulserver.design import (
+    AveragesParam,
     ChoiceParam,
     Description,
     FloatParam,
@@ -70,6 +71,7 @@ class SeStackOfStars3D(SequencePlugin):
         UIParam.user_value(6): FloatParam(
             "readout_oversampling", range_min=1.0, range_max=4.0, range_incr=0.1
         ),
+        UIParam.NEX: AveragesParam(),
     }
 
     def evaluate(self, system, protocol):

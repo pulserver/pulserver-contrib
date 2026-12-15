@@ -5,6 +5,7 @@ import math
 import numpy as np
 import pypulseqpp as pp
 from pulserver.design import (
+    AveragesParam,
     Description,
     Evaluation,
     FloatParam,
@@ -15,7 +16,8 @@ from pulserver.design import (
     option,
 )
 from pulserver.protocol import ImagingMode, TRPreset, UIParam
-from pulserver.tools import OPTIONS, achieved, rf_layout
+from pulserver.tools import achieved, rf_layout
+from pulserver.tools._user import OPTIONS
 from pypulseqpp import sequences
 
 from pulserver_contrib.apps.zte3d import (
@@ -69,6 +71,7 @@ class Zte3D(SequencePlugin):
         UIParam.user_value(6): FloatParam(
             "readout_oversampling", range_min=1.0, range_max=4.0, range_incr=0.1
         ),
+        UIParam.NEX: AveragesParam(),
     }
 
     def evaluate(self, system, protocol):

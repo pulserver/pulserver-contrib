@@ -2,6 +2,7 @@
 
 import pypulseqpp as pp
 from pulserver.design import (
+    AveragesParam,
     ChoiceParam,
     Description,
     Evaluation,
@@ -14,14 +15,14 @@ from pulserver.design import (
 )
 from pulserver.protocol import Excitation, ImagingMode, TRPreset, UIParam
 from pulserver.tools import (
-    OWN,
     achieved,
-    band_clear_design,
     extremes,
     grad_repetition,
     repetitions_of,
     rf_layout,
 )
+from pulserver.tools._bands import band_clear_design
+from pulserver.tools._user import OWN
 
 from pulserver_contrib.apps.bssfp3d import bssfp3d
 
@@ -86,6 +87,7 @@ class Bssfp3D(SequencePlugin):
         ),
         UIParam.user_name(9): Description("CAIPI shift"),
         UIParam.user_value(9): IntParam("caipi_shift", range_min=0, range_max=3),
+        UIParam.NEX: AveragesParam(),
     }
 
     def evaluate(self, system, protocol):

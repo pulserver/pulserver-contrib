@@ -1,6 +1,7 @@
 """Whole-heart coronary MRA: pypulseqpp's 3D balanced SSFP in ECG-triggered segments with a T2 preparation, fat saturation and an image navigator."""
 
 from pulserver.design import (
+    AveragesParam,
     BoolParam,
     ChoiceParam,
     Description,
@@ -13,7 +14,7 @@ from pulserver.design import (
     recon_parameters,
 )
 from pulserver.protocol import Excitation, ImagingMode, TriggerType, TRPreset, UIParam
-from pulserver.tools import OPTIONS, OWN
+from pulserver.tools._user import OPTIONS, OWN
 
 from pulserver_contrib._segmented import segmented_evaluation
 from pulserver_contrib.apps.bssfp3d import bssfp3d
@@ -119,6 +120,7 @@ class CoronaryMra3D(SequencePlugin):
         ),
         UIParam.user_name(9): Description("CAIPI shift"),
         UIParam.user_value(9): IntParam("caipi_shift", range_min=0, range_max=3),
+        UIParam.NEX: AveragesParam(),
     }
 
     def generate(self, system, protocol):

@@ -2,6 +2,7 @@
 
 import pypulseqpp as pp
 from pulserver.design import (
+    AveragesParam,
     ChoiceParam,
     Description,
     Evaluation,
@@ -13,13 +14,9 @@ from pulserver.design import (
     option,
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
-from pulserver.tools import (
-    OPTIONS,
-    achieved,
-    extremes,
-    rf_layout,
-    waved,
-)
+from pulserver.tools import achieved, extremes, rf_layout
+from pulserver.tools._evaluation import waved
+from pulserver.tools._user import OPTIONS
 from pypulseqpp.sequences.sequence.mprage3D_sequence import ORDERINGS, mprage3d
 
 #: Wave-CAIPI: sinusoidal gradients on the phase- and partition-encoding axes
@@ -104,6 +101,7 @@ class NavigatedMprage3D(SequencePlugin):
         ),
         UIParam.user_name(9): Description("CAIPI shift"),
         UIParam.user_value(9): IntParam("caipi_shift", range_min=0, range_max=3),
+        UIParam.NEX: AveragesParam(),
     }
 
     if WAVE:

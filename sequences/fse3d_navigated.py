@@ -2,6 +2,7 @@
 
 import pypulseqpp as pp
 from pulserver.design import (
+    AveragesParam,
     ChoiceParam,
     ConfigParam,
     Description,
@@ -21,19 +22,10 @@ from pulserver.protocol import (
     TRPreset,
     UIParam,
 )
-from pulserver.tools import (
-    OPTIONS,
-    OWN,
-    achieved,
-    bounding_train,
-    check_centre_first,
-    dummies,
-    echo_train_layout,
-    extremes,
-    one_train,
-    solved_train,
-    waved,
-)
+from pulserver.tools import achieved, dummies, echo_train_layout, extremes, one_train
+from pulserver.tools._evaluation import waved
+from pulserver.tools._fse import bounding_train, check_centre_first, solved_train
+from pulserver.tools._user import OPTIONS, OWN
 from pypulseqpp.sequences.sequence.fse3D_sequence import (
     fse3d,
 )
@@ -128,6 +120,7 @@ class NavigatedFse3D(SequencePlugin):
         ),
         UIParam.user_name(9): Description("CAIPI shift"),
         UIParam.user_value(9): IntParam("caipi_shift", range_min=0, range_max=3),
+        UIParam.NEX: AveragesParam(),
     }
     protocol |= {
         UIParam.FLIP: FloatParam(
