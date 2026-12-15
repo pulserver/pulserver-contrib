@@ -12,21 +12,23 @@ from pulserver.design import (
     SequencePlugin,
     StatedParam,
     TimeParam,
-    option,
+    declare_option,
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
-from pulserver.tools import achieved, edge_arguments
+from pulserver.tools import achieved_values, edge_arguments
 from pypulseqpp.sequences.sequence.mprage3D_sequence import ORDERINGS, mprage3d
 
 #: Wave-CAIPI: sinusoidal gradients on the phase- and partition-encoding axes
 #: during each readout, the calibration region acquired first without them;
 #: adds their amplitude and cycles as user entries.
-WAVE = option("wave", False, user=37, label="Wave-CAIPI")
+WAVE = declare_option("wave", False, user=37, label="Wave-CAIPI")
 
 #: Order of the views in the trains: ``"radial"``, angular wedges of the
 #: CAIPIRINHA lattice read centre-out, or ``"shuffling"``, Poisson-disc views
 #: in random order for a time-resolved reconstruction.
-ORDERING = option("ordering", "radial", choices=ORDERINGS, user=39, label="View order")
+ORDERING = declare_option(
+    "ordering", "radial", choices=ORDERINGS, user=39, label="View order"
+)
 
 
 class NavigatedMprage3D(SequencePlugin):
@@ -162,9 +164,9 @@ class NavigatedMprage3D(SequencePlugin):
         # sequence, and take less to check than the shot.
         edges = mprage3d(system, **(args | one | edge_arguments(args, "y", "z")))
         return Evaluation(
-            protocol.replace(achieved(self, shot)),
+            protocol.replace(achieved_values(self, shot)),
             (args["n_dummy"] + references + trains) * shot.duration()[0],
-            rf_layout=RfLayout.of(shot),
+            rf_layout=RfLayout.from_sequence(shot),
             sequence=edges,
         )
 

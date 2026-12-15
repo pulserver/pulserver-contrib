@@ -16,7 +16,7 @@ from pulserver.design import (
     SequencePlugin,
 )
 from pulserver.protocol import UIParam
-from pulserver.tools import achieved, dummies, edge_arguments, slice_packets
+from pulserver.tools import achieved_values, dummy_count, edge_arguments, slice_packets
 
 #: Arguments that design the repetitions an evaluation reads, and the number
 #: of repetitions the scan plays, from the arguments of the full design.
@@ -36,7 +36,7 @@ def evaluation(
     ``args`` are the arguments ``generate()`` designs ``protocol`` with by
     ``app(system, **args)``. ``repetition`` gives the arguments that design them, with no dummy
     before them, and the number of repetitions the scan acquires; the dummies
-    are played before them (:func:`dummies`). The entries the design achieves
+    are played before them (:func:`~pulserver.tools.dummy_count`). The entries the design achieves
     are read from it, the RF layout is its first TR, and it is the
     evaluation's representative sequence: a Cartesian sequence plays the
     views of :func:`~pulserver.tools.edge_arguments`, and one that turns a readout about the slice
@@ -48,7 +48,7 @@ def evaluation(
     shot once per slice of the largest packet.
 
     Where the plugin declares the TR, the gradient layout is the heaviest
-    repetition of that design (:meth:`~pulserver.design.GradRepetition.of`) over the TR: once,
+    repetition of that design (:meth:`~pulserver.design.GradRepetition.from_sequence`) over the TR: once,
     or once per shot of the largest packet.
 
     Raises
@@ -62,13 +62,13 @@ def evaluation(
     if "n_slices" not in args:
         main = app(system, **(args | one))
         _, duration = _repetitions_of(main)
-        values = achieved(plugin, main)
-        grad = timed and GradRepetition.of(main, "main", values[UIParam.TR])
+        values = achieved_values(plugin, main)
+        grad = timed and GradRepetition.from_sequence(main, "main", values[UIParam.TR])
         return Evaluation(
             protocol.replace(values),
-            (dummies(args, duration) + repetitions) * duration,
-            rf_layout=RfLayout.of(main, banded=banded),
-            grad_layout=GradLayout.of([grad or None]),
+            (dummy_count(args, duration) + repetitions) * duration,
+            rf_layout=RfLayout.from_sequence(main, banded=banded),
+            grad_layout=GradLayout.from_repetitions([grad or None]),
             sequence=main,
         )
     one |= {"n_slices": 1, "tr": None}
@@ -81,10 +81,10 @@ def evaluation(
             f"{shot * 1e3:.3f} ms one slice takes"
         )
     sizes, cycles = slice_packets(args["n_slices"], tr, shot, raster)
-    values = achieved(plugin, main)
+    values = achieved_values(plugin, main)
     if UIParam.TR in values:
         values[UIParam.TR] = max(cycles)
-    grad = timed and GradRepetition.of(
+    grad = timed and GradRepetition.from_sequence(
         main,
         "main",
         max(cycles),
@@ -92,11 +92,11 @@ def evaluation(
     )
     return Evaluation(
         protocol.replace(values),
-        (dummies(args, max(cycles)) + repetitions) * sum(cycles),
-        rf_layout=RfLayout.of(
+        (dummy_count(args, max(cycles)) + repetitions) * sum(cycles),
+        rf_layout=RfLayout.from_sequence(
             main, copies=max(sizes), period=max(cycles), banded=banded
         ),
-        grad_layout=GradLayout.of([grad or None]),
+        grad_layout=GradLayout.from_repetitions([grad or None]),
         sequence=main,
     )
 

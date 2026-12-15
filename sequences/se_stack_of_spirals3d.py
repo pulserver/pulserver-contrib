@@ -9,7 +9,7 @@ from pulserver.design import (
     SequencePlugin,
     StatedParam,
     TimeParam,
-    option,
+    declare_option,
 )
 from pulserver.protocol import Excitation, ImagingMode, TEPreset, TRPreset, UIParam
 
@@ -20,7 +20,9 @@ from pulserver_contrib.apps.se_stack_of_spirals3d import (
 
 #: Variable-density spirals: adds how much sparser the periphery is sampled
 #: than the centre as a user entry.
-VARIABLE_DENSITY = option("variable_density", False, user=42, label="Variable density")
+VARIABLE_DENSITY = declare_option(
+    "variable_density", False, user=42, label="Variable density"
+)
 DENSITY = "variable" if VARIABLE_DENSITY else "constant"
 
 

@@ -16,7 +16,11 @@ from pulserver.design import (
     TimeParam,
 )
 from pulserver.protocol import Excitation, ImagingMode, TRPreset, UIParam
-from pulserver.tools import achieved, band_clear_design, edge_arguments
+from pulserver.tools import (
+    achieved_values,
+    design_clear_of_forbidden_bands,
+    edge_arguments,
+)
 
 from pulserver_contrib.apps.bssfp3d import bssfp3d
 
@@ -92,7 +96,7 @@ class Bssfp3D(SequencePlugin):
         args = protocol.arguments
         args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
         one = {"n_phase_cycles": 1} | edge_arguments(args, "y", "z")
-        catalyst, views = band_clear_design(bssfp3d, system, args | one)
+        catalyst, views = design_clear_of_forbidden_bands(bssfp3d, system, args | one)
         total = views.duration()[0]
         repetition = total / max(1, round(total / views.definitions["TR"][0]))
         calibrating, imaging = pp.count_cartesian_plane_sampling(
@@ -104,17 +108,17 @@ class Bssfp3D(SequencePlugin):
             elliptical=True,
         )
         cycle = catalyst.duration()[0] + (calibrating + imaging) * repetition
-        values = achieved(self, views)
-        heaviest = GradRepetition.of(views, "main", values[UIParam.TR])
+        values = achieved_values(self, views)
+        heaviest = GradRepetition.from_sequence(views, "main", values[UIParam.TR])
         return Evaluation(
             protocol.replace(values),
             args["n_phase_cycles"] * cycle,
-            rf_layout=RfLayout.of(views),
-            grad_layout=GradLayout.of([heaviest]),
+            rf_layout=RfLayout.from_sequence(views),
+            grad_layout=GradLayout.from_repetitions([heaviest]),
             sequence=views,
         )
 
     def generate(self, system, protocol):
         args = protocol.arguments
         args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
-        return band_clear_design(bssfp3d, system, args)
+        return design_clear_of_forbidden_bands(bssfp3d, system, args)

@@ -9,7 +9,7 @@ from typing import Any
 import numpy as np
 import pypulseqpp as pp
 from pulserver.design import Evaluation, RfLayout
-from pulserver.tools import achieved, edge_arguments
+from pulserver.tools import achieved_values, edge_arguments
 
 
 def segmented_evaluation(
@@ -64,7 +64,7 @@ def segmented_evaluation(
             f"than the {period * 1e3:.0f} ms trigger period"
         )
     return Evaluation(
-        protocol.replace(achieved(plugin, designed)),
+        protocol.replace(achieved_values(plugin, designed)),
         segments * period,
         rf_layout=_segment_layout(designed, left_out, period),
         sequence=designed,

@@ -10,8 +10,8 @@ from pulserver.design import (
     SequencePlugin,
     StatedParam,
     TimeParam,
-    option,
-    recon_parameters,
+    declare_option,
+    set_recon_parameters,
 )
 from pulserver.protocol import Excitation, ImagingMode, TriggerType, TRPreset, UIParam
 
@@ -20,7 +20,7 @@ from pulserver_contrib.apps.bssfp3d import bssfp3d
 
 #: An image navigator read during each segment's catalyst ramp: the
 #: reconstruction corrects each segment's respiratory displacement from it.
-NAVIGATOR = option("navigator", True, user=36, label="Navigator")
+NAVIGATOR = declare_option("navigator", True, user=36, label="Navigator")
 
 
 class CoronaryMra3D(SequencePlugin):
@@ -131,7 +131,7 @@ class CoronaryMra3D(SequencePlugin):
         args["n_phase_cycles"] = 1
         args["navigator"] = NAVIGATOR
         [seq] = bssfp3d(system, **args)
-        recon_parameters(seq, Gating="prospective", Navigator=int(NAVIGATOR))
+        set_recon_parameters(seq, Gating="prospective", Navigator=int(NAVIGATOR))
         return seq
 
     def evaluate(self, system, protocol):

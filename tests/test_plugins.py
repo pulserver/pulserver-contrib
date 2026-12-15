@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pypulseqpp as pp
 import pytest
-from pulserver.design import Protocol, load_plugin
+from pulserver.design import Protocol, load_sequence_plugin
 from pulserver.host._limits import design_system
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,7 +55,7 @@ def test_a_recon_plugin_file_exposes_its_handler(name):
 
 @pytest.mark.parametrize("name", SEQUENCES)
 def test_an_evaluation_states_the_scan_time_of_the_design(name):
-    plugin = load_plugin(ROOT / "sequences" / f"{name}.py")
+    plugin = load_sequence_plugin(ROOT / "sequences" / f"{name}.py")
     wire = {
         key: entry.value for key, entry in plugin.listing().items() if entry.editable
     }

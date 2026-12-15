@@ -14,10 +14,10 @@ from pulserver.design import (
     SequencePlugin,
     StatedParam,
     TimeParam,
-    option,
+    declare_option,
 )
 from pulserver.protocol import ImagingMode, TRPreset, UIParam
-from pulserver.tools import achieved
+from pulserver.tools import achieved_values
 from pypulseqpp import sequences
 
 from pulserver_contrib.apps.zte3d import (
@@ -28,7 +28,7 @@ from pulserver_contrib.apps.zte3d import (
 )
 
 #: Order of the spokes over the sphere, ``"spiral"``, ``"meridian"`` or ``"quiet"``.
-SCHEME = option(
+SCHEME = declare_option(
     "scheme",
     "quiet",
     choices=("spiral", "meridian", "quiet"),
@@ -41,7 +41,7 @@ SCHEME = option(
 #: sliding-window reconstruction, and ``r`` keeps the first shells. ``"raga"``
 #: plays the same order on the nearest generalized Fibonacci number of shells,
 #: where it also stays golden from one repetition of the set into the next.
-ORDERING = option(
+ORDERING = declare_option(
     "ordering",
     "sequential",
     choices=("sequential", "golden", "raga"),
@@ -117,9 +117,9 @@ class Zte3D(SequencePlugin):
         n_dummy = -(-repetitions // n_views)
         shells = n_dummy + len(range(0, n_shots, args["r"]))
         return Evaluation(
-            protocol.replace(achieved(self, main)),
+            protocol.replace(achieved_values(self, main)),
             shells * shell,
-            rf_layout=RfLayout.of(main),
+            rf_layout=RfLayout.from_sequence(main),
             sequence=main,
         )
 

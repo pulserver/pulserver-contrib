@@ -13,7 +13,7 @@ from pulserver.design import (
     SequencePlugin,
     StatedParam,
     TimeParam,
-    recon_parameters,
+    set_recon_parameters,
 )
 from pulserver.protocol import Excitation, ImagingMode, TriggerType, TRPreset, UIParam
 
@@ -158,7 +158,7 @@ class InflowMra3D(SequencePlugin):
         args["t2_prep_te"] = 0.0
         args["inversion_axis"] = "x"
         [seq] = bssfp3d(system, **args)
-        recon_parameters(seq, Gating="prospective", Navigator=0)
+        set_recon_parameters(seq, Gating="prospective", Navigator=0)
         return seq
 
     def evaluate(self, system, protocol):
