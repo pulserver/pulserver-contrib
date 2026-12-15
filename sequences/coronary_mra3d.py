@@ -23,7 +23,6 @@ from pulserver_contrib.apps.bssfp3d import bssfp3d
 
 
 class CoronaryMra3D(SequencePlugin):
-    app = bssfp3d
     protocol = {
         UIParam.IMAGING_MODE: ImagingMode.THREE_D,
         UIParam.TRIGGER_TYPE: TriggerType.ECG,
@@ -33,6 +32,7 @@ class CoronaryMra3D(SequencePlugin):
         ),
         UIParam.TR: DropdownFloat(
             "tr",
+            default=TRPreset.MINIMUM,
             unit="ms",
             scale=1e-3,
             range_min=2.0,
@@ -79,7 +79,7 @@ class CoronaryMra3D(SequencePlugin):
             default=1.5,
         ),
         UIParam.RY: TypeInInt("ry", range_min=1, range_max=4, default=2),
-        UIParam.RZ: TypeInInt("rz", range_min=1, range_max=4),
+        UIParam.RZ: TypeInInt("rz", default=1, range_min=1, range_max=4),
         UIParam.FAT_SAT: Checkbox("fat_saturation", default=True),
         UIParam.TRIGGER_DELAY: TypeInFloat(
             "trigger_delay",
@@ -109,6 +109,7 @@ class CoronaryMra3D(SequencePlugin):
         ),
         UserKey.USER0: TypeInInt(
             "n_dummy",
+            default=-1,
             range_min=-1,
             range_max=4096,
             automatic=-1,
@@ -116,6 +117,7 @@ class CoronaryMra3D(SequencePlugin):
         ),
         UserKey.USER2: TypeInFloat(
             "partial_fourier_y",
+            default=1.0,
             range_min=0.75,
             range_max=1.0,
             range_incr=0.01,
@@ -123,26 +125,32 @@ class CoronaryMra3D(SequencePlugin):
         ),
         UserKey.USER3: TypeInFloat(
             "partial_fourier_z",
+            default=1.0,
             range_min=0.75,
             range_max=1.0,
             range_incr=0.01,
             description="Partial Fourier z",
         ),
         UserKey.USER4: TypeInInt(
-            "n_acs_y", range_min=0, range_max=128, description="ACS lines y"
+            "n_acs_y", default=24, range_min=0, range_max=128, description="ACS lines y"
         ),
         UserKey.USER5: TypeInInt(
-            "n_acs_z", range_min=0, range_max=128, description="ACS lines z"
+            "n_acs_z", default=16, range_min=0, range_max=128, description="ACS lines z"
         ),
         UserKey.USER6: TypeInFloat(
             "readout_oversampling",
+            default=2.0,
             range_min=1.0,
             range_max=4.0,
             range_incr=0.1,
             description="Readout oversampling",
         ),
         UserKey.USER9: TypeInInt(
-            "caipi_shift", range_min=0, range_max=3, description="CAIPI shift"
+            "caipi_shift",
+            default=0,
+            range_min=0,
+            range_max=3,
+            description="CAIPI shift",
         ),
         # An image navigator read during each segment's catalyst ramp: the
         # reconstruction corrects each segment's respiratory displacement from

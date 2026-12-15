@@ -20,7 +20,6 @@ from pulserver_contrib.apps.se_epi_propeller2d import (
 
 
 class SeEpiPropeller2D(SequencePlugin):
-    app = se_epi_propeller2d
     protocol = {
         UIParam.IMAGING_MODE: ImagingMode.TWO_D,
         UIParam.TE: DropdownFloat(
@@ -34,6 +33,7 @@ class SeEpiPropeller2D(SequencePlugin):
         ),
         UIParam.TR: DropdownFloat(
             "tr",
+            default=2000.0,
             unit="ms",
             scale=1e-3,
             range_min=10.0,
@@ -41,16 +41,23 @@ class SeEpiPropeller2D(SequencePlugin):
             presets={TRPreset.MINIMUM: None},
         ),
         UIParam.BANDWIDTH: TypeInFloat(
-            "readout_bandwidth_hz", unit="Hz", range_min=1e3, range_max=2e6
+            "readout_bandwidth_hz",
+            default=250000.0,
+            unit="Hz",
+            range_min=1e3,
+            range_max=2e6,
         ),
         UIParam.FOV: TypeInFloat(
-            "fov", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
+            "fov", default=220.0, unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
         ),
-        UIParam.NX: TypeInInt("n_x", range_min=32, range_max=512, range_incr=2),
-        UIParam.ETL: TypeInInt("blade_width", range_min=2, range_max=64),
-        UIParam.NSLICES: TypeInInt("n_slices", range_min=1, range_max=64),
+        UIParam.NX: TypeInInt(
+            "n_x", default=128, range_min=32, range_max=512, range_incr=2
+        ),
+        UIParam.ETL: TypeInInt("blade_width", default=16, range_min=2, range_max=64),
+        UIParam.NSLICES: TypeInInt("n_slices", default=1, range_min=1, range_max=64),
         UIParam.SLICE_SPACING: TypeInFloat(
             "slice_gap",
+            default=0.0,
             unit="mm",
             scale=1e-3,
             range_min=0.0,
@@ -59,6 +66,7 @@ class SeEpiPropeller2D(SequencePlugin):
         ),
         UIParam.SLICE_THICKNESS: TypeInFloat(
             "slice_thickness",
+            default=5.0,
             unit="mm",
             scale=1e-3,
             range_min=0.1,
@@ -67,6 +75,7 @@ class SeEpiPropeller2D(SequencePlugin):
         ),
         UserKey.USER0: TypeInInt(
             "n_dummy",
+            default=-1,
             range_min=-1,
             range_max=4096,
             automatic=-1,

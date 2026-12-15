@@ -35,14 +35,14 @@ ORDERINGS = ("sequential", "golden", "raga")
 
 
 class Zte3D(SequencePlugin):
-    app = zte3d
     protocol = {
         UIParam.IMAGING_MODE: ImagingMode.THREE_D,
         UIParam.FLIP: TypeInFloat(
-            "flip_angle_deg", unit="deg", range_min=0.5, range_max=30.0
+            "flip_angle_deg", default=2.5, unit="deg", range_min=0.5, range_max=30.0
         ),
         UIParam.TR: DropdownFloat(
             "tr",
+            default=TRPreset.MINIMUM,
             unit="ms",
             scale=1e-3,
             range_min=0.1,
@@ -50,15 +50,22 @@ class Zte3D(SequencePlugin):
             presets={TRPreset.MINIMUM: None},
         ),
         UIParam.BANDWIDTH: TypeInFloat(
-            "readout_bandwidth_hz", unit="Hz", range_min=1e4, range_max=1e6
+            "readout_bandwidth_hz",
+            default=100000.0,
+            unit="Hz",
+            range_min=1e4,
+            range_max=1e6,
         ),
         UIParam.FOV: TypeInFloat(
-            "fov", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
+            "fov", default=220.0, unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
         ),
-        UIParam.NX: TypeInInt("n", range_min=32, range_max=512, range_incr=2),
-        UIParam.RY: TypeInInt("r", range_min=1, range_max=8),
+        UIParam.NX: TypeInInt(
+            "n", default=128, range_min=32, range_max=512, range_incr=2
+        ),
+        UIParam.RY: TypeInInt("r", default=1, range_min=1, range_max=8),
         UserKey.USER0: TypeInInt(
             "n_dummy",
+            default=-1,
             range_min=-1,
             range_max=4096,
             automatic=-1,
@@ -66,6 +73,7 @@ class Zte3D(SequencePlugin):
         ),
         UserKey.USER6: TypeInFloat(
             "readout_oversampling",
+            default=2.0,
             range_min=1.0,
             range_max=4.0,
             range_incr=0.1,
