@@ -5,12 +5,11 @@ import math
 import numpy as np
 import pypulseqpp as pp
 from pulserver.design import (
-    DropdownFloat,
     Evaluation,
+    Float,
+    Int,
     RfLayout,
     SequencePlugin,
-    TypeInFloat,
-    TypeInInt,
 )
 from pulserver.protocol import ImagingMode, TRPreset, UIParam, UserKey
 from pulserver.tools import readout_bandwidth
@@ -37,10 +36,10 @@ ORDERINGS = ("sequential", "golden", "raga")
 class Zte3D(SequencePlugin):
     protocol = {
         UIParam.IMAGING_MODE: ImagingMode.THREE_D,
-        UIParam.FLIP: TypeInFloat(
+        UIParam.FLIP: Float(
             "flip_angle_deg", default=2.5, unit="deg", range_min=0.5, range_max=30.0
         ),
-        UIParam.TR: DropdownFloat(
+        UIParam.TR: Float(
             "tr",
             default=TRPreset.MINIMUM,
             unit="ms",
@@ -49,21 +48,19 @@ class Zte3D(SequencePlugin):
             range_max=20.0,
             presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.BANDWIDTH: TypeInFloat(
+        UIParam.BANDWIDTH: Float(
             "readout_bandwidth_hz",
             default=100000.0,
             unit="Hz",
             range_min=1e4,
             range_max=1e6,
         ),
-        UIParam.FOV: TypeInFloat(
+        UIParam.FOV: Float(
             "fov", default=220.0, unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
         ),
-        UIParam.NX: TypeInInt(
-            "n", default=128, range_min=32, range_max=512, range_incr=2
-        ),
-        UIParam.RY: TypeInInt("r", default=1, range_min=1, range_max=8),
-        UserKey.USER0: TypeInInt(
+        UIParam.NX: Int("n", default=128, range_min=32, range_max=512, range_incr=2),
+        UIParam.RY: Int("r", default=1, range_min=1, range_max=8),
+        UserKey.USER0: Int(
             "n_dummy",
             default=-1,
             range_min=-1,
@@ -71,7 +68,7 @@ class Zte3D(SequencePlugin):
             automatic=-1,
             description="Dummy scans, -1 until steady state",
         ),
-        UserKey.USER6: TypeInFloat(
+        UserKey.USER6: Float(
             "readout_oversampling",
             default=2.0,
             range_min=1.0,
@@ -79,7 +76,7 @@ class Zte3D(SequencePlugin):
             range_incr=0.1,
             description="Readout oversampling",
         ),
-        UserKey.USER43: TypeInInt(
+        UserKey.USER43: Int(
             "scheme",
             range_min=0,
             range_max=len(SCHEMES) - 1,
@@ -87,7 +84,7 @@ class Zte3D(SequencePlugin):
             reload=True,
             description="Spoke order: 0 spiral, 1 meridian, 2 quiet",
         ),
-        UserKey.USER39: TypeInInt(
+        UserKey.USER39: Int(
             "ordering",
             range_min=0,
             range_max=len(ORDERINGS) - 1,
@@ -95,7 +92,7 @@ class Zte3D(SequencePlugin):
             reload=True,
             description="View order: 0 sequential, 1 golden, 2 raga",
         ),
-        UIParam.NEX: TypeInInt(range_min=1, range_max=16),
+        UIParam.NEX: Int(range_min=1, range_max=16),
     }
 
     def evaluate(self, system, protocol):
