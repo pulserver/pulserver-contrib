@@ -30,12 +30,11 @@ from pypulseqpp.sequences.sequence.fse3D_sequence import (
 )
 
 #: Order of the views in the trains, by the value of the ``ordering`` option:
-#: ``"radial"``, angular wedges read centre-out at the TE echo; ``"shuffling"``,
-#: Poisson-disc views in random order for a time-resolved reconstruction; or
+#: ``"radial"``, angular wedges read centre-out at the TE echo; or
 #: ``"busse_radial"``, Busse's radial order, the centre of k-space at the first
 #: acquired echo of every train, as a CUBE-like scan plays it. Indices are
 #: released: a new choice goes last.
-ORDERINGS = ("radial", "shuffling", "busse_radial")
+ORDERINGS = ("radial", "busse_radial")
 
 
 class NavigatedFse3D(SequencePlugin):
@@ -174,7 +173,7 @@ class NavigatedFse3D(SequencePlugin):
             range_max=len(ORDERINGS) - 1,
             default=0,
             reload=True,
-            description="View order: 0 radial, 1 shuffling, 2 busse radial",
+            description="View order: 0 radial, 1 busse radial",
         ),
         # Wave-CAIPI plays sinusoidal gradients on the phase- and
         # partition-encoding axes during each readout, the calibration region
@@ -280,9 +279,8 @@ class NavigatedFse3D(SequencePlugin):
             args["esp"] = None
         args["te"] = None
         args["flip_modulation"] = "busse"
-        ordering = ORDERINGS[self.options["ordering"]]
-        args["busse_optimize"] = ordering != "shuffling"
-        args["ordering"] = ordering
+        args["busse_optimize"] = True
+        args["ordering"] = ORDERINGS[self.options["ordering"]]
         args["navigator"] = True
         _check_centre_first(args)
         one = {"n_dummy": 0, "ordering": "radial"}
@@ -312,7 +310,6 @@ class NavigatedFse3D(SequencePlugin):
             caipi_shift=args["caipi_shift"],
             partial_fourier=(args["partial_fourier_y"], args["partial_fourier_z"]),
             elliptical=True,
-            sampling="poisson" if args["ordering"] == "shuffling" else "lattice",
             train_length=args["etl"],
         )
         # The views fill whole trains; dummies and, under the wave, the
@@ -342,23 +339,18 @@ class NavigatedFse3D(SequencePlugin):
             args["esp"] = None
         args["te"] = None
         args["flip_modulation"] = "busse"
-        ordering = ORDERINGS[self.options["ordering"]]
-        args["busse_optimize"] = ordering != "shuffling"
-        args["ordering"] = ordering
+        args["busse_optimize"] = True
+        args["ordering"] = ORDERINGS[self.options["ordering"]]
         args["navigator"] = True
         # The refocusing train is Busse's: prescribed pseudo-steady-state
         # angles from its minimum, centre and maximum angle, fitted with
-        # blochsim for a narrow point-spread function. A shuffled scan
-        # resolves every echo, so its train keeps the prescribed controls.
-        if args["busse_optimize"]:
-            # The fit runs on the CPU: the scanner host's card may be one
-            # blochsim carries no kernels for, and a train the size of a
-            # clinical protocol would cross blochsim's CUDA work threshold.
-            from blochsim.sequence import execution_device
+        # blochsim for a narrow point-spread function. The fit runs on the
+        # CPU: the scanner host's card may be one blochsim carries no kernels
+        # for, and a train the size of a clinical protocol would cross
+        # blochsim's CUDA work threshold.
+        from blochsim.sequence import execution_device
 
-            with execution_device("cpu"):
-                designed = fse3d(system, **args)
-        else:
+        with execution_device("cpu"):
             designed = fse3d(system, **args)
         main = designed if isinstance(designed, pp.Sequence) else designed[-1]
         # Costed under the SAR burst limits, as ENABLE_SAR_BURST_MODE declares;

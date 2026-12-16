@@ -19,13 +19,7 @@ from pulserver.protocol import (
     UserKey,
 )
 from pulserver.tools import readout_bandwidth
-from pypulseqpp.sequences.sequence.mprage3D_sequence import Ordering, mprage3d
-
-#: Order of the views in the trains, by the value of the ``ordering`` option:
-#: ``"radial"``, angular wedges of the CAIPIRINHA lattice read centre-out, or
-#: ``"shuffling"``, Poisson-disc views in random order for a time-resolved
-#: reconstruction.
-ORDERINGS = tuple(choice.value for choice in Ordering)
+from pypulseqpp.sequences.sequence.mprage3D_sequence import mprage3d
 
 
 class NavigatedMprage3D(SequencePlugin):
@@ -172,14 +166,6 @@ class NavigatedMprage3D(SequencePlugin):
             reload=True,
             description="Wave-CAIPI: 0 off, 1 on",
         ),
-        UserKey.USER39: TypeInInt(
-            "ordering",
-            range_min=0,
-            range_max=len(ORDERINGS) - 1,
-            default=0,
-            reload=True,
-            description="View order: 0 radial, 1 shuffling",
-        ),
         UIParam.NEX: TypeInInt(range_min=1, range_max=16),
     }
 
@@ -216,7 +202,6 @@ class NavigatedMprage3D(SequencePlugin):
         args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
         if args["esp"] == 0:
             args["esp"] = None
-        args["ordering"] = ORDERINGS[self.options["ordering"]]
         args["navigator"] = True
         length = -(-args["n_y"] // args["ry"])
         calibrating, imaging = pp.count_cartesian_plane_sampling(
@@ -226,14 +211,12 @@ class NavigatedMprage3D(SequencePlugin):
             caipi_shift=args["caipi_shift"],
             partial_fourier=(args["partial_fourier_y"], args["partial_fourier_z"]),
             elliptical=True,
-            sampling="poisson" if args["ordering"] == "shuffling" else "lattice",
             train_length=length,
         )
         trains = -(-(calibrating + imaging) // length)
         references = -(-calibrating // length) if self.options["wave"] else 0
         one = dict(args)
         one["n_dummy"] = 0
-        one["ordering"] = "radial"
         one["rz"] = args["n_z"]
         one["n_acs_y"] = 0
         one["n_acs_z"] = 0
@@ -271,7 +254,6 @@ class NavigatedMprage3D(SequencePlugin):
         args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
         if args["esp"] == 0:
             args["esp"] = None
-        args["ordering"] = ORDERINGS[self.options["ordering"]]
         args["navigator"] = True
         designed = mprage3d(system, **args)
         main = designed if isinstance(designed, pp.Sequence) else designed[-1]
