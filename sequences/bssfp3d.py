@@ -2,56 +2,67 @@
 
 import pypulseqpp as pp
 from pulserver.design import (
-    ChoiceParam,
-    Description,
+    Choice,
     Evaluation,
-    FloatParam,
+    Float,
     GradLayout,
-    IntParam,
+    GradRepetition,
+    Int,
+    RfLayout,
     SequencePlugin,
-    StatedParam,
-    TimeParam,
 )
-from pulserver.protocol import Excitation, ImagingMode, TRPreset, UIParam
+from pulserver.protocol import Excitation, ImagingMode, TRPreset, UIParam, UserKey
 from pulserver.tools import (
-    OWN,
-    achieved,
-    band_clear_design,
-    extremes,
-    grad_repetition,
-    repetitions_of,
-    rf_layout,
+    design_clear_of_forbidden_bands,
+    readout_bandwidth,
 )
 
 from pulserver_contrib.apps.bssfp3d import bssfp3d
 
 
 class Bssfp3D(SequencePlugin):
-    app = bssfp3d
     protocol = {
-        UIParam.IMAGING_MODE: StatedParam(ImagingMode.THREE_D),
-        UIParam.EXCITATION: ChoiceParam(
-            "excitation", Excitation, default=Excitation.SLAB
+        UIParam.IMAGING_MODE: ImagingMode.THREE_D,
+        UIParam.EXCITATION: Choice("excitation", Excitation, default=Excitation.SLAB),
+        UIParam.FLIP: Float(
+            "flip_angle_deg", default=45.0, unit="deg", range_min=1.0, range_max=90.0
         ),
-        UIParam.FLIP: FloatParam(
-            "flip_angle_deg", unit="deg", range_min=1.0, range_max=90.0
+        UIParam.TR: Float(
+            "tr",
+            default=TRPreset.MINIMUM,
+            unit="ms",
+            scale=1e-3,
+            range_min=2.0,
+            range_max=20.0,
+            presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.TR: TimeParam(
-            "tr", range_min=2000, range_max=20000, presets={TRPreset.MINIMUM: None}
+        UIParam.BANDWIDTH: Float(
+            "readout_bandwidth_hz",
+            default=125000.0,
+            unit="Hz",
+            range_min=1e3,
+            range_max=1e6,
         ),
-        UIParam.BANDWIDTH: FloatParam(
-            "readout_bandwidth_hz", unit="Hz", range_min=1e3, range_max=1e6
+        UIParam.FOV: Float(
+            "fov_x",
+            default=220.0,
+            unit="mm",
+            scale=1e-3,
+            range_min=50.0,
+            range_max=500.0,
         ),
-        UIParam.FOV: FloatParam(
-            "fov_x", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
+        UIParam.PHASE_FOV: Float(
+            "fov_y",
+            default=220.0,
+            unit="mm",
+            scale=1e-3,
+            range_min=50.0,
+            range_max=500.0,
         ),
-        UIParam.PHASE_FOV: FloatParam(
-            "fov_y", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
-        ),
-        UIParam.NX: IntParam("n_x", range_min=32, range_max=512, range_incr=2),
-        UIParam.NY: IntParam("n_y", range_min=32, range_max=512, range_incr=2),
-        UIParam.NSLICES: IntParam("n_z", range_min=4, range_max=256),
-        UIParam.SLICE_THICKNESS: FloatParam(
+        UIParam.NX: Int("n_x", default=256, range_min=32, range_max=512, range_incr=2),
+        UIParam.NY: Int("n_y", default=256, range_min=32, range_max=512, range_incr=2),
+        UIParam.NSLICES: Int("n_z", default=128, range_min=4, range_max=256),
+        UIParam.SLICE_THICKNESS: Float(
             "slice_thickness",
             default=1.0,
             unit="mm",
@@ -60,32 +71,61 @@ class Bssfp3D(SequencePlugin):
             range_max=20.0,
             range_incr=0.1,
         ),
-        UIParam.RY: IntParam("ry", range_min=1, range_max=4),
-        UIParam.RZ: IntParam("rz", range_min=1, range_max=4),
-        UIParam.user_name(OWN): Description("Phase cycles"),
-        UIParam.user_value(OWN): IntParam("n_phase_cycles", range_min=1, range_max=4),
-        UIParam.user_name(0): Description("Dummy scans, -1 until steady state"),
-        UIParam.user_value(0): IntParam(
-            "n_dummy", range_min=-1, range_max=4096, automatic=-1
+        UIParam.RY: Int("ry", default=1, range_min=1, range_max=4),
+        UIParam.RZ: Int("rz", default=1, range_min=1, range_max=4),
+        UserKey.USER12: Int(
+            "n_phase_cycles",
+            default=1,
+            range_min=1,
+            range_max=4,
+            description="Phase cycles",
         ),
-        UIParam.user_name(2): Description("Partial Fourier y"),
-        UIParam.user_value(2): FloatParam(
-            "partial_fourier_y", range_min=0.75, range_max=1.0, range_incr=0.01
+        UserKey.USER0: Int(
+            "n_dummy",
+            default=-1,
+            range_min=-1,
+            range_max=4096,
+            automatic=-1,
+            description="Dummy scans, -1 until steady state",
         ),
-        UIParam.user_name(3): Description("Partial Fourier z"),
-        UIParam.user_value(3): FloatParam(
-            "partial_fourier_z", range_min=0.75, range_max=1.0, range_incr=0.01
+        UserKey.USER2: Float(
+            "partial_fourier_y",
+            default=1.0,
+            range_min=0.75,
+            range_max=1.0,
+            range_incr=0.01,
+            description="Partial Fourier y",
         ),
-        UIParam.user_name(4): Description("ACS lines y"),
-        UIParam.user_value(4): IntParam("n_acs_y", range_min=0, range_max=128),
-        UIParam.user_name(5): Description("ACS lines z"),
-        UIParam.user_value(5): IntParam("n_acs_z", range_min=0, range_max=128),
-        UIParam.user_name(6): Description("Readout oversampling"),
-        UIParam.user_value(6): FloatParam(
-            "readout_oversampling", range_min=1.0, range_max=4.0, range_incr=0.1
+        UserKey.USER3: Float(
+            "partial_fourier_z",
+            default=1.0,
+            range_min=0.75,
+            range_max=1.0,
+            range_incr=0.01,
+            description="Partial Fourier z",
         ),
-        UIParam.user_name(9): Description("CAIPI shift"),
-        UIParam.user_value(9): IntParam("caipi_shift", range_min=0, range_max=3),
+        UserKey.USER4: Int(
+            "n_acs_y", default=24, range_min=0, range_max=128, description="ACS lines y"
+        ),
+        UserKey.USER5: Int(
+            "n_acs_z", default=16, range_min=0, range_max=128, description="ACS lines z"
+        ),
+        UserKey.USER6: Float(
+            "readout_oversampling",
+            default=2.0,
+            range_min=1.0,
+            range_max=4.0,
+            range_incr=0.1,
+            description="Readout oversampling",
+        ),
+        UserKey.USER9: Int(
+            "caipi_shift",
+            default=0,
+            range_min=0,
+            range_max=3,
+            description="CAIPI shift",
+        ),
+        UIParam.NEX: Int(range_min=1, range_max=16),
     }
 
     def evaluate(self, system, protocol):
@@ -95,9 +135,20 @@ class Bssfp3D(SequencePlugin):
         # phase encodes are the largest of the scan.
         args = protocol.arguments
         args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
-        one = {"n_phase_cycles": 1} | extremes(args, "y", "z")
-        catalyst, views = band_clear_design(bssfp3d, system, args | one)
-        _, repetition = repetitions_of(views)
+        one = dict(args)
+        one["n_phase_cycles"] = 1
+        # Worst case: the centre and edge views of both phase-encoding axes (the
+        # largest phase encodes), without calibration views or partial Fourier.
+        one["ry"] = max(1, args["n_y"] // 2)
+        one["n_acs_y"] = 0
+        one["partial_fourier_y"] = 1.0
+        one["rz"] = max(1, args["n_z"] // 2)
+        one["n_acs_z"] = 0
+        one["partial_fourier_z"] = 1.0
+        one["caipi_shift"] = 0
+        catalyst, views = design_clear_of_forbidden_bands(bssfp3d, system, one)
+        total = views.duration()[0]
+        repetition = total / max(1, round(total / views.definitions["TR"][0]))
         calibrating, imaging = pp.count_cartesian_plane_sampling(
             (args["n_y"], args["n_z"]),
             (args["ry"], args["rz"]),
@@ -107,17 +158,23 @@ class Bssfp3D(SequencePlugin):
             elliptical=True,
         )
         cycle = catalyst.duration()[0] + (calibrating + imaging) * repetition
-        values = achieved(self, views)
-        heaviest = grad_repetition(views, "main", values[UIParam.TR])
+        tr = views.definitions["TR"][0]
+        values = {
+            UIParam.TR: tr,
+            UIParam.BANDWIDTH: readout_bandwidth(views),
+            UIParam.SLICE_THICKNESS: views.definitions["FOV"][2]
+            / views.definitions["Matrix"][2],
+        }
+        heaviest = GradRepetition.from_sequence(views, "main", tr)
         return Evaluation(
             protocol.replace(values),
             args["n_phase_cycles"] * cycle,
-            rf_layout=rf_layout(views),
-            grad_layout=GradLayout.of([heaviest]),
+            rf_layout=RfLayout.from_sequence(views),
+            grad_layout=GradLayout.from_repetitions([heaviest]),
             sequence=views,
         )
 
     def generate(self, system, protocol):
         args = protocol.arguments
         args["fov_z"] = args["n_z"] * args.pop("slice_thickness")
-        return band_clear_design(bssfp3d, system, args)
+        return design_clear_of_forbidden_bands(bssfp3d, system, args)

@@ -139,10 +139,7 @@ def se_stack_of_blades3d(
         max_grad=MAX_GRAD,
         max_slew=MAX_SLEW,
     )
-    if excitation not in sequences.EXCITATIONS:
-        raise ValueError(
-            f"excitation must be one of {sequences.EXCITATIONS}, got {excitation!r}"
-        )
+    excitation = sequences.Excitation(excitation)
     if partition_angle_shift not in PARTITION_SHIFTS:
         raise ValueError(
             f"partition_angle_shift must be one of {tuple(PARTITION_SHIFTS)}, "

@@ -8,7 +8,7 @@ import sys
 import numpy as np
 import pypulseqpp as pp
 from pypulseqpp import cli, sequences
-from pypulseqpp.sequences.excitation._base import rf_reference
+from pypulseqpp.sequences.sequence.bssfp2D_sequence import BALANCED_T2_S
 
 EXCITATIONS = ("nonselective", "slab")
 GATINGS = ("none", "prospective")
@@ -231,7 +231,7 @@ def bssfp3d(
         Repetitions each catalyst plays without acquiring after the half
         flip. ``None`` is as many as bring the balanced steady state within
         1 % (:func:`~pypulseqpp.sequences.steady_state_dummies` at
-        :data:`~pypulseqpp.sequences.STEADY_STATE_T2_S`). Unused under
+        :data:`~pypulseqpp.sequences.sequence.bssfp2D_sequence.BALANCED_T2_S`). Unused under
         ``prospective`` gating, whose segments open with their ramp.
     gating : {'none', 'prospective'}, default='none'
         Free-running acquisition, or segments each waiting for a trigger.
@@ -382,7 +382,7 @@ def bssfp3d(
     nominal = ro.rf.amplitude
     if n_dummy is None:
         n_dummy = sequences.steady_state_dummies(
-            ro.tr, flip_angle_deg, t2_s=sequences.STEADY_STATE_T2_S
+            ro.tr, flip_angle_deg, t2_s=BALANCED_T2_S
         )
     # The slice rephaser and the partition encode share one ramp and one
     # window, so their sum is the partition lobe scaled.
@@ -527,7 +527,7 @@ def bssfp3d(
             )
             if module is not None
         ]
-        excite = rf_reference(ro.rf)
+        excite = float(ro.rf.delay) + float(ro.rf.center)
         recovery = None
         if inversion is not None:
             raster = system.block_duration_raster

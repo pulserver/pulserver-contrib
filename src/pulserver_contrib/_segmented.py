@@ -9,7 +9,8 @@ from typing import Any
 import numpy as np
 import pypulseqpp as pp
 from pulserver.design import Evaluation, RfLayout
-from pulserver.tools import achieved, extremes
+
+from ._evaluation import designed_values
 
 
 def segmented_evaluation(
@@ -36,8 +37,16 @@ def segmented_evaluation(
     ValueError
         If a segment is longer than the trigger period.
     """
-    one = extremes(args, "y", "z") | {"views_per_segment": 1 << 20}
-    [designed] = app(system, **(args | one))
+    one = dict(args)
+    one["ry"] = max(1, args["n_y"] // 2)
+    one["n_acs_y"] = 0
+    one["partial_fourier_y"] = 1.0
+    one["rz"] = max(1, args["n_z"] // 2)
+    one["n_acs_z"] = 0
+    one["partial_fourier_z"] = 1.0
+    one["caipi_shift"] = 0
+    one["views_per_segment"] = 1 << 20
+    [designed] = app(system, **one)
     tr = designed.definitions["TR"][0]
     period = designed.definitions["TriggerPeriod"][0]
     adc = designed.evaluate_labels(evolution="adc")
@@ -64,7 +73,7 @@ def segmented_evaluation(
             f"than the {period * 1e3:.0f} ms trigger period"
         )
     return Evaluation(
-        protocol.replace(achieved(plugin, designed)),
+        protocol.replace(designed_values(plugin, designed)),
         segments * period,
         rf_layout=_segment_layout(designed, left_out, period),
         sequence=designed,

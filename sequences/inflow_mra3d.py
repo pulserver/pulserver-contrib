@@ -4,18 +4,21 @@ import math
 
 import numpy as np
 from pulserver.design import (
-    BoolParam,
-    ChoiceParam,
-    Description,
-    FloatParam,
-    IntParam,
+    Choice,
+    Flag,
+    Float,
+    Int,
     SequencePlugin,
-    StatedParam,
-    TimeParam,
-    recon_parameters,
+    set_recon_parameters,
 )
-from pulserver.protocol import Excitation, ImagingMode, TriggerType, TRPreset, UIParam
-from pulserver.tools import OWN
+from pulserver.protocol import (
+    Excitation,
+    ImagingMode,
+    TriggerType,
+    TRPreset,
+    UIParam,
+    UserKey,
+)
 
 from pulserver_contrib._segmented import segmented_evaluation
 from pulserver_contrib.apps.bssfp3d import bssfp3d
@@ -35,27 +38,30 @@ def venous_null_inversion_time(field_t: float) -> float:
 
 
 class InflowMra3D(SequencePlugin):
-    app = bssfp3d
     protocol = {
-        UIParam.IMAGING_MODE: StatedParam(ImagingMode.THREE_D),
-        UIParam.TRIGGER_TYPE: StatedParam(TriggerType.RESPIRATORY),
-        UIParam.EXCITATION: ChoiceParam(
-            "excitation", Excitation, default=Excitation.SLAB
-        ),
-        UIParam.FLIP: FloatParam(
+        UIParam.IMAGING_MODE: ImagingMode.THREE_D,
+        UIParam.TRIGGER_TYPE: TriggerType.RESPIRATORY,
+        UIParam.EXCITATION: Choice("excitation", Excitation, default=Excitation.SLAB),
+        UIParam.FLIP: Float(
             "flip_angle_deg", unit="deg", range_min=1.0, range_max=110.0, default=90.0
         ),
-        UIParam.TR: TimeParam(
-            "tr", range_min=2000, range_max=20000, presets={TRPreset.MINIMUM: None}
+        UIParam.TR: Float(
+            "tr",
+            default=TRPreset.MINIMUM,
+            unit="ms",
+            scale=1e-3,
+            range_min=2.0,
+            range_max=20.0,
+            presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.BANDWIDTH: FloatParam(
+        UIParam.BANDWIDTH: Float(
             "readout_bandwidth_hz",
             unit="Hz",
             range_min=1e3,
             range_max=1e6,
             default=250000.0,
         ),
-        UIParam.FOV: FloatParam(
+        UIParam.FOV: Float(
             "fov_x",
             unit="mm",
             scale=1e-3,
@@ -63,7 +69,7 @@ class InflowMra3D(SequencePlugin):
             range_max=500.0,
             default=360.0,
         ),
-        UIParam.PHASE_FOV: FloatParam(
+        UIParam.PHASE_FOV: Float(
             "fov_y",
             unit="mm",
             scale=1e-3,
@@ -71,14 +77,10 @@ class InflowMra3D(SequencePlugin):
             range_max=500.0,
             default=360.0,
         ),
-        UIParam.NX: IntParam(
-            "n_x", range_min=32, range_max=512, range_incr=2, default=240
-        ),
-        UIParam.NY: IntParam(
-            "n_y", range_min=32, range_max=512, range_incr=2, default=240
-        ),
-        UIParam.NSLICES: IntParam("n_z", range_min=4, range_max=256, default=64),
-        UIParam.SLICE_THICKNESS: FloatParam(
+        UIParam.NX: Int("n_x", range_min=32, range_max=512, range_incr=2, default=240),
+        UIParam.NY: Int("n_y", range_min=32, range_max=512, range_incr=2, default=240),
+        UIParam.NSLICES: Int("n_z", range_min=4, range_max=256, default=64),
+        UIParam.SLICE_THICKNESS: Float(
             "slice_thickness",
             unit="mm",
             scale=1e-3,
@@ -87,63 +89,103 @@ class InflowMra3D(SequencePlugin):
             range_incr=0.1,
             default=1.5,
         ),
-        UIParam.RY: IntParam("ry", range_min=1, range_max=4, default=2),
-        UIParam.RZ: IntParam("rz", range_min=1, range_max=4),
-        UIParam.FAT_SAT: BoolParam("fat_saturation", default=True),
-        UIParam.TRIGGER_DELAY: FloatParam(
-            "trigger_delay", unit="ms", scale=1e-3, range_min=0.0, range_max=2000.0
+        UIParam.RY: Int("ry", range_min=1, range_max=4, default=2),
+        UIParam.RZ: Int("rz", default=1, range_min=1, range_max=4),
+        UIParam.FAT_SAT: Flag("fat_saturation", default=True),
+        UIParam.TRIGGER_DELAY: Float(
+            "trigger_delay",
+            default=0.0,
+            unit="ms",
+            scale=1e-3,
+            range_min=0.0,
+            range_max=2000.0,
         ),
-        UIParam.PREP_TIME: TimeParam(
-            "inversion_time", range_min=100_000, range_max=3_000_000, default=1_200_000
+        UIParam.PREP_TIME: Float(
+            "inversion_time",
+            unit="ms",
+            scale=1e-3,
+            range_min=100.0,
+            range_max=3000.0,
+            default=1200.0,
         ),
-        UIParam.user_name(OWN): Description("Views per breath"),
-        UIParam.user_value(OWN): IntParam(
-            "views_per_segment", range_min=4, range_max=512, default=80
+        UserKey.USER12: Int(
+            "views_per_segment",
+            range_min=4,
+            range_max=512,
+            default=80,
+            description="Views per breath",
         ),
-        UIParam.user_name(OWN + 1): Description("Inversion slab, mm"),
-        UIParam.user_value(OWN + 1): FloatParam(
+        UserKey.USER13: Float(
             "inversion_thickness",
             unit="mm",
             scale=1e-3,
             range_min=0.0,
             range_max=500.0,
             default=150.0,
+            description="Inversion slab, mm",
         ),
-        UIParam.user_name(OWN + 2): Description(
-            "Inversion slab offset along readout, mm"
-        ),
-        UIParam.user_value(OWN + 2): FloatParam(
+        UserKey.USER14: Float(
             "inversion_offset",
             unit="mm",
             scale=1e-3,
             range_min=-250.0,
             range_max=250.0,
             default=-50.0,
+            description="Inversion slab offset along readout, mm",
         ),
-        UIParam.user_name(OWN + 3): Description("TI nulls venous blood at B0"),
-        UIParam.user_value(OWN + 3): BoolParam("null_venous_blood", default=True),
-        UIParam.user_name(0): Description("Dummy scans, -1 until steady state"),
-        UIParam.user_value(0): IntParam(
-            "n_dummy", range_min=-1, range_max=4096, automatic=-1
+        UserKey.USER15: Int(
+            "null_venous_blood",
+            range_min=0,
+            range_max=1,
+            default=1,
+            description="TI nulls venous blood at B0: 0 off, 1 on",
         ),
-        UIParam.user_name(2): Description("Partial Fourier y"),
-        UIParam.user_value(2): FloatParam(
-            "partial_fourier_y", range_min=0.75, range_max=1.0, range_incr=0.01
+        UserKey.USER0: Int(
+            "n_dummy",
+            default=-1,
+            range_min=-1,
+            range_max=4096,
+            automatic=-1,
+            description="Dummy scans, -1 until steady state",
         ),
-        UIParam.user_name(3): Description("Partial Fourier z"),
-        UIParam.user_value(3): FloatParam(
-            "partial_fourier_z", range_min=0.75, range_max=1.0, range_incr=0.01
+        UserKey.USER2: Float(
+            "partial_fourier_y",
+            default=1.0,
+            range_min=0.75,
+            range_max=1.0,
+            range_incr=0.01,
+            description="Partial Fourier y",
         ),
-        UIParam.user_name(4): Description("ACS lines y"),
-        UIParam.user_value(4): IntParam("n_acs_y", range_min=0, range_max=128),
-        UIParam.user_name(5): Description("ACS lines z"),
-        UIParam.user_value(5): IntParam("n_acs_z", range_min=0, range_max=128),
-        UIParam.user_name(6): Description("Readout oversampling"),
-        UIParam.user_value(6): FloatParam(
-            "readout_oversampling", range_min=1.0, range_max=4.0, range_incr=0.1
+        UserKey.USER3: Float(
+            "partial_fourier_z",
+            default=1.0,
+            range_min=0.75,
+            range_max=1.0,
+            range_incr=0.01,
+            description="Partial Fourier z",
         ),
-        UIParam.user_name(9): Description("CAIPI shift"),
-        UIParam.user_value(9): IntParam("caipi_shift", range_min=0, range_max=3),
+        UserKey.USER4: Int(
+            "n_acs_y", default=24, range_min=0, range_max=128, description="ACS lines y"
+        ),
+        UserKey.USER5: Int(
+            "n_acs_z", default=16, range_min=0, range_max=128, description="ACS lines z"
+        ),
+        UserKey.USER6: Float(
+            "readout_oversampling",
+            default=2.0,
+            range_min=1.0,
+            range_max=4.0,
+            range_incr=0.1,
+            description="Readout oversampling",
+        ),
+        UserKey.USER9: Int(
+            "caipi_shift",
+            default=0,
+            range_min=0,
+            range_max=3,
+            description="CAIPI shift",
+        ),
+        UIParam.NEX: Int(range_min=1, range_max=16),
     }
 
     def generate(self, system, protocol):
@@ -159,7 +201,7 @@ class InflowMra3D(SequencePlugin):
         args["t2_prep_te"] = 0.0
         args["inversion_axis"] = "x"
         [seq] = bssfp3d(system, **args)
-        recon_parameters(seq, Gating="prospective", Navigator=0)
+        set_recon_parameters(seq, Gating="prospective", Navigator=0)
         return seq
 
     def evaluate(self, system, protocol):

@@ -4,16 +4,14 @@ import math
 
 import pypulseqpp as pp
 from pulserver.design import (
-    Description,
     Evaluation,
-    FloatParam,
-    IntParam,
+    Float,
+    Int,
+    RfLayout,
     SequencePlugin,
-    StatedParam,
-    TimeParam,
 )
-from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam
-from pulserver.tools import achieved, dummies, rf_layout
+from pulserver.protocol import ImagingMode, TEPreset, TRPreset, UIParam, UserKey
+from pulserver.tools import dummy_count, readout_bandwidth
 
 from pulserver_contrib.apps.se_epi_propeller2d import (
     se_epi_propeller2d,
@@ -21,51 +19,66 @@ from pulserver_contrib.apps.se_epi_propeller2d import (
 
 
 class SeEpiPropeller2D(SequencePlugin):
-    app = se_epi_propeller2d
     protocol = {
-        UIParam.IMAGING_MODE: StatedParam(ImagingMode.TWO_D),
-        UIParam.TE: TimeParam(
+        UIParam.IMAGING_MODE: ImagingMode.TWO_D,
+        UIParam.TE: Float(
             "te",
-            range_min=1000,
-            range_max=200000,
+            unit="ms",
+            scale=1e-3,
+            range_min=1.0,
+            range_max=200.0,
             presets={TEPreset.MINIMUM: None},
             default=TEPreset.MINIMUM,
         ),
-        UIParam.TR: TimeParam(
+        UIParam.TR: Float(
             "tr",
-            range_min=10000,
-            range_max=10_000_000,
+            default=2000.0,
+            unit="ms",
+            scale=1e-3,
+            range_min=10.0,
+            range_max=10000.0,
             presets={TRPreset.MINIMUM: None},
         ),
-        UIParam.BANDWIDTH: FloatParam(
-            "readout_bandwidth_hz", unit="Hz", range_min=1e3, range_max=2e6
+        UIParam.BANDWIDTH: Float(
+            "readout_bandwidth_hz",
+            default=250000.0,
+            unit="Hz",
+            range_min=1e3,
+            range_max=2e6,
         ),
-        UIParam.FOV: FloatParam(
-            "fov", unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
+        UIParam.FOV: Float(
+            "fov", default=220.0, unit="mm", scale=1e-3, range_min=50.0, range_max=500.0
         ),
-        UIParam.NX: IntParam("n_x", range_min=32, range_max=512, range_incr=2),
-        UIParam.ETL: IntParam("blade_width", range_min=2, range_max=64),
-        UIParam.NSLICES: IntParam("n_slices", range_min=1, range_max=64),
-        UIParam.SLICE_SPACING: FloatParam(
+        UIParam.NX: Int("n_x", default=128, range_min=32, range_max=512, range_incr=2),
+        UIParam.ETL: Int("blade_width", default=16, range_min=2, range_max=64),
+        UIParam.NSLICES: Int("n_slices", default=1, range_min=1, range_max=64),
+        UIParam.SLICE_SPACING: Float(
             "slice_gap",
+            default=0.0,
             unit="mm",
             scale=1e-3,
             range_min=0.0,
             range_max=100.0,
             range_incr=0.1,
         ),
-        UIParam.SLICE_THICKNESS: FloatParam(
+        UIParam.SLICE_THICKNESS: Float(
             "slice_thickness",
+            default=5.0,
             unit="mm",
             scale=1e-3,
             range_min=0.1,
             range_max=20.0,
             range_incr=0.1,
         ),
-        UIParam.user_name(0): Description("Dummy scans, -1 until steady state"),
-        UIParam.user_value(0): IntParam(
-            "n_dummy", range_min=-1, range_max=4096, automatic=-1
+        UserKey.USER0: Int(
+            "n_dummy",
+            default=-1,
+            range_min=-1,
+            range_max=4096,
+            automatic=-1,
+            description="Dummy scans, -1 until steady state",
         ),
+        UIParam.NEX: Int(range_min=1, range_max=16),
     }
 
     def evaluate(self, system, protocol):
@@ -74,17 +87,28 @@ class SeEpiPropeller2D(SequencePlugin):
         # blade at the shortest TR is that shot, and the scan plays each pass
         # once per blade, the dummy blades included.
         args = protocol.arguments
-        one = {"n_slices": 1, "tr": None, "n_blades": 1, "n_dummy": 0}
-        main = se_epi_propeller2d(system, **(args | one))
+        one = dict(args)
+        one["n_slices"] = 1
+        one["tr"] = None
+        one["n_blades"] = 1
+        one["n_dummy"] = 0
+        main = se_epi_propeller2d(system, **one)
         shot = main.definitions["TR"][0]
         sizes, passes = _passes(
             args["n_slices"], args["tr"], shot, system.block_duration_raster
         )
         blades = max(1, math.ceil(math.pi * args["n_x"] / (2 * args["blade_width"])))
+        values = {
+            UIParam.TE: main.definitions["TE"][0],
+            UIParam.TR: max(passes),
+            UIParam.BANDWIDTH: readout_bandwidth(main),
+        }
         return Evaluation(
-            protocol.replace(achieved(self, main) | {UIParam.TR: max(passes)}),
-            (dummies(args, max(passes)) + blades) * sum(passes),
-            rf_layout=rf_layout(main, copies=max(sizes), period=max(passes)),
+            protocol.replace(values),
+            (dummy_count(args, max(passes)) + blades) * sum(passes),
+            rf_layout=RfLayout.from_sequence(
+                main, copies=max(sizes), period=max(passes)
+            ),
             sequence=main,
         )
 
