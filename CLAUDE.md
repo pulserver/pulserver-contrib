@@ -5,8 +5,10 @@ Public repository: pulserver plugins outside the core zoo. Nothing vendor-specif
 no unpublished project material, no data files or credentials.
 
 Plugins follow pulserver's rules (its `AGENTS.md`): `evaluate()` designs one
-repetition and counts the rest, never the whole scan; comments describe the code as
-it is, never its history.
+repetition and counts the rest, never the whole scan; the sequence function designs
+every RF, gradient and ADC event and every module before its acquisition loop, which
+only scales amplitudes, sets phases and frequencies and adds delays, rotations and
+labels; comments describe the code as it is, never its history.
 
 ## Rule 1: use bartorch and blochsim, never reimplement them
 
