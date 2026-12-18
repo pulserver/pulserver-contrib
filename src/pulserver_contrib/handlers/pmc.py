@@ -26,12 +26,12 @@ class PmcRecon(PicsTrainRecon):
     a time, one readout per plane. A plane is the readout as received, so the
     whitening of the stream is not applied to it. Each plane is reconstructed
     by a density-compensated adjoint NUFFT, coils combined by root sum of
-    squares (:func:`bartorch.motion.reconstruct_navigator`), on one thread. The
+    squares (:func:`bartorch.tools.reconstruct_navigator`), on one thread. The
     Pipe-Menon density (:func:`bartorch.estimate_density`) is computed once,
     from the first reconstructed navigator's trajectory, which the proxy
     stamps from the sequence. The planes are registered against a reference
     navigator's and the pose filtered by an extended Kalman filter
-    (:class:`bartorch.motion.NavigatorMotionTracker`); the result is returned
+    (:class:`bartorch.tools.NavigatorMotionTracker`); the result is returned
     as a pose waveform, which the proxy publishes to the scan when the design
     sets ``EnablePmc``.
 
@@ -111,10 +111,10 @@ class PmcRecon(PicsTrainRecon):
         """
         import bartorch
         import torch
-        from bartorch import motion
+        from bartorch import tools
 
         if position not in self.trackers:
-            self.trackers[position] = motion.NavigatorMotionTracker()
+            self.trackers[position] = tools.NavigatorMotionTracker()
             return Pose(rotation=tuple(float(v) for v in np.eye(3).ravel()))
         tracker = self.trackers[position]
         # bartorch's count is process-wide and BART shares torch's OpenMP
@@ -130,7 +130,7 @@ class PmcRecon(PicsTrainRecon):
                     [np.asarray(plane.data, dtype=np.complex64) for plane in planes]
                 )
             )
-            images = motion.reconstruct_navigator(
+            images = tools.reconstruct_navigator(
                 kspace, traj, (self.matrix, self.matrix), density=density
             )
             estimate = tracker.track(list(images), axes, spacing=spacing_mm)
