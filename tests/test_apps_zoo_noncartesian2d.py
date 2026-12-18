@@ -494,7 +494,12 @@ def test_a_shot_plays_the_block_layout_its_readout_solved(name, prescription):
     """Same blocks, durations and gradient areas as the readout module's."""
     seq = built(name, n_dummy=0, **prescription)
     ro = solved_readout(name, seq, **prescription)
-    solved = [layout(ro.seq.get_block(i)) for i in range(2, len(ro.blocks) + 1)]
+    # The played sequence has passed through prescan's binary shape encoding.
+    # Compare both public duplicate-collapsed copies at the same precision,
+    # rather than comparing encoded and raw gradient shapes near a rounding edge.
+    seq = seq.remove_duplicates()
+    readout_seq = ro.seq.remove_duplicates()
+    solved = [layout(readout_seq.get_block(i)) for i in range(2, len(ro.blocks) + 1)]
     use = "refocusing" if name in SPIN_ECHO else "excitation"
     pulse = next(
         i for i, b in enumerate(blocks(seq), 1) if b.rf is not None and b.rf.use == use
