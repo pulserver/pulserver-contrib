@@ -439,6 +439,8 @@ def solved_readout(name, seq, **prescription):
         drive = (exc.rf, exc.gz, exc.gz_reph)
         te = protocol["te"]
     spoiling = 0.0 if name in SPIN_ECHO else mod.SPOILING_CYCLES
+    # GRE counts the through-slice spoiler across the prescribed slice, not FOV / n.
+    voxel_size = None if name in SPIN_ECHO else protocol["slice_thickness"]
     if name in RADIAL:
         return sequences.RadialReadout2D(
             system,
@@ -449,6 +451,7 @@ def solved_readout(name, seq, **prescription):
             oversampling=protocol["readout_oversampling"],
             readout_bandwidth_hz=protocol["readout_bandwidth_hz"],
             spoiling_cycles=spoiling,
+            voxel_size_m=voxel_size,
         )
     shaped = {}
     if protocol["density"] != "constant":
@@ -470,6 +473,7 @@ def solved_readout(name, seq, **prescription):
         te=te,
         readout_bandwidth_hz=protocol["readout_bandwidth_hz"],
         spoiling_cycles=spoiling,
+        voxel_size_m=voxel_size,
         **shaped,
     )
 
