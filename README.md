@@ -18,6 +18,9 @@ reconstruction handlers in `pulserver_contrib.handlers`.
 
 ## Install and use
 
+Linux is the supported scanner-service platform; Windows is limited to sequence
+design as in Pulserver. macOS support is temporarily suspended and unvalidated.
+
 ```bash
 pip install git+https://github.com/pulserver/pulserver-contrib
 pulserver design --plugins path/to/pulserver-contrib/sequences --recon-plugins path/to/pulserver-contrib/recon ...
