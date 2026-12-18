@@ -132,16 +132,16 @@ def test_a_navigator_is_posed_on_one_thread_and_the_images_keep_their_thread_cou
     monkeypatch,
 ):
     import torch
-    from bartorch import motion
+    from bartorch import tools
 
-    reconstruct = motion.reconstruct_navigator
+    reconstruct = tools.reconstruct_navigator
     during = []
 
     def counted(*args, **kwargs):
         during.append(torch.get_num_threads())
         return reconstruct(*args, **kwargs)
 
-    monkeypatch.setattr(motion, "reconstruct_navigator", counted)
+    monkeypatch.setattr(tools, "reconstruct_navigator", counted)
     original = torch.get_num_threads()
     torch.set_num_threads(3)
     try:
