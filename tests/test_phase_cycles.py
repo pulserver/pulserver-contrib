@@ -14,7 +14,7 @@ from pulserver_contrib.handlers.phase_cycles import (
 
 pytest.importorskip("bartorch")
 blochsim = pytest.importorskip("blochsim")
-from blochsim.simulators import bSSFPSimulator  # noqa: E402
+from blochsim.models import bSSFPModel  # noqa: E402
 
 COILS, MATRIX, TR = 4, 32, 4e-3
 #: Off-resonance across the disk, in cycles of 1/TR: two bands for one cycle.
@@ -54,7 +54,7 @@ def _cycles(n_cycles):
     for k in range(n_cycles):
         increment = (180.0 + 360.0 * k / n_cycles) % 360.0
         signal = blochsim.simulate(
-            bSSFPSimulator(),
+            bSSFPModel(),
             flip=30.0,
             TE=1e3 * TR / 2,
             TR=1e3 * TR,
