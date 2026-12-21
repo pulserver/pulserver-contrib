@@ -11,7 +11,7 @@ requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Matteo Cencini" }]
-dependencies = ["pulserver>=0.4.78", "pypulseqpp>=0.0.108rc1,<0.1", "bartorch>=0.0.61rc1,<0.1", "blochsim>=0.0.32rc1,<0.1", "numpy"]
+dependencies = ["pulserver>=0.4.78", "pypulseqpp>=0.0.110,<0.1", "bartorch>=0.0.61rc1,<0.1", "blochsim>=0.0.36,<0.1", "numpy"]
 
 [project.optional-dependencies]
 dev = ["pytest", "pytest-xdist", "ruff", "ismrmrd"]
