@@ -53,16 +53,14 @@ def _cycles(n_cycles):
     kspace = []
     for k in range(n_cycles):
         increment = (180.0 + 360.0 * k / n_cycles) % 360.0
-        signal = blochsim.simulate(
-            bSSFPModel(),
+        signal = bSSFPModel(
             flip=30.0,
             TE=1e3 * TR / 2,
             TR=1e3 * TR,
             T1=1200.0,
             T2=80.0,
             phase_inc=increment,
-            B0=b0,
-        ).numpy()
+        )(B0=b0).numpy()
         kspace.append(centred_kspace(maps * (disk * signal).astype(np.complex64)))
     return np.stack(kspace)
 
