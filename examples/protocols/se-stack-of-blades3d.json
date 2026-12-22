@@ -8,7 +8,6 @@
   "options": {},
   "parameters": {
     "nx": 64,
-    "ny": 32,
     "nslices": 8
   }
 }
