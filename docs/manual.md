@@ -1,12 +1,9 @@
-# Pulserver contributed acquisitions
+# Contributed acquisition plugins
 
-Sequence and reconstruction plugins for non-Cartesian imaging, phase-cycled
-bSSFP, angiography and navigator acquisitions. Sequence design uses pypulseqpp;
-reconstruction uses Pulserver and BARTorch.
+Pulserver acquisitions for non-Cartesian imaging, phase-cycled bSSFP,
+angiography and navigation. Select one entry when installing the bundle.
 
-## Plugin selection
-
-| Plugin name | Acquisition | Bundled reconstruction |
+| Plugin | Acquisition | Bundled reconstruction |
 | --- | --- | --- |
 | gre_propeller2d | GRE PROPELLER | None |
 | se_propeller2d | SE PROPELLER | None |
@@ -16,112 +13,87 @@ reconstruction uses Pulserver and BARTorch.
 | se_stack_of_stars3d | SE stack of stars | None |
 | se_stack_of_spirals3d | SE stack of spirals | None |
 | bssfp3d | Phase-cycled bSSFP | phase_cycles |
-| coronary_mra3d | Segmented coronary MRA | coronary |
+| coronary_mra3d | Coronary MRA | coronary |
 | inflow_mra3d | Inflow angiography | None |
 | zte3d | Zero echo time | None |
 | mprage3d_navigated | Navigated MPRAGE | pmc |
 | fse3d_navigated | Navigated FSE | pmc |
 
-Entries marked None install the sequence only. Configure the matching Pulserver
-Cartesian or non-Cartesian reconstruction at the selected index before acquiring.
-This bundle does not supply a default reconstruction for those entries.
+For entries marked None, configure the matching Pulserver Cartesian or
+non-Cartesian reconstruction at the selected index before acquiring.
+
 ## Installation
 
-The release contains a Linux self-extracting installer, the package wheel,
-this PDF, a manifest and SHA256SUMS. Check the release checksums after download.
-Install between exams using the account that owns the installed interpreter.
+Install between exams, using the account that owns the Pulserver interpreter.
+The scanner must already have the core package versions listed in the release
+manifest. The bundle installs the application wheel and plugin files; it uses
+the existing core libraries without downloading dependencies or compiling code.
 
-The archive requires an existing Pulserver interpreter and the core package
-versions in requirements-release.txt. It carries the application wheel; core
-packages, native libraries and optional model weights are prerequisites.
-No compiler or dependency download is needed on the scanner.
-
-Choose a free plugin index of at least 50. Indices below 50 belong to the
-interpreter's shipped plugins. Select the sequence by the name in the table:
+Download the installer and `SHA256SUMS` into the same directory. Check the
+download, then select an unused plugin index of 50 or higher. For example:
 
 ```bash
-bash PACKAGE-VERSION.run --plugin PLUGIN_NAME --index 50
+sha256sum --ignore-missing -c SHA256SUMS
+bash {{archive}} \
+    --plugin gre_propeller2d --index 50
 ```
 
-The installer verifies the payload and dependency versions, stops the matching
-design service, installs the wheel into the site library and checks imports
-before linking plugin files. An import failure leaves plugin links unchanged;
-the site library may already contain the new wheel. Resolve that failure before
-opening another prescription. The next prescription starts the design service.
+This installs the selected acquisition as PSD `pulserver50`. A different index
+changes the suffix. The installer checks package versions and imports before
+linking the plugin. It stops the design service; the next prescription starts
+it again. Restart any separately managed reconstruction service after installation.
 
-An occupied sequence or reconstruction index is refused. Choose another index,
-or use --replace when intentionally replacing that slot. This removes a previous
-sequence/reconstruction pairing at the selected index. A plugin that has no
-reconstruction entry does not retain a previous slot's reconstruction.
+An occupied index is refused. Choose another index, or add `--replace` to replace
+its sequence/reconstruction pairing. For a sequence-only entry, replacement also
+removes the old reconstruction link: configure the required reconstruction before
+using that slot.
 
-For inspection without installation, extract into a directory that does not
-exist:
+## Use on the scanner
 
-```bash
-bash PACKAGE-VERSION.run --extract extracted-plugin
-```
+Select PSD `pulserver50` for the example installation above. To use another
+acquisition, substitute its plugin name from the table. Install additional
+acquisitions at separate free indices and select the PSD with the matching suffix.
 
-The installed manual and manifest are under
-BASE/plugins/PACKAGE/VERSION. The default BASE is
-/export/home/sdc/pulserver. --base-dir selects another installed base;
---root prefixes the scanner filesystem for a staged installation.
-## Prescription and outputs
+Prescribe geometry, sampling, flip angle and acquisition timing as exposed by
+the selected plugin. Then set its readout, preparation, phase-cycle, triggering
+or navigator options. Review the achieved timing and reconstruction assignment
+before completing the site's usual prescan and acquisition workflow.
 
-List the selected plugin from a checkout to see its complete default protocol:
+Phase-cycled bSSFP uses the bundled cycle-combination reconstruction. Coronary
+MRA requires the corresponding triggering setup and gated reconstruction.
+Navigated MPRAGE and FSE use the `pmc` route to estimate pose for subsequent
+acquisition. Check the expected series and calibration for the selected mode.
+
+To inspect the complete protocol in a source checkout:
 
 ```bash
 pulserver design list --plugins sequences --plugin gre_propeller2d
 ```
 
-The listing reports names, defaults, ranges and units. Option-dependent controls
-must be listed with the intended option values. The shared controls include:
+## Installation reference
 
-| Controls | Meaning |
+To inspect the bundle without installing it:
+
+```bash
+bash {{archive}} --extract extracted-plugin
+```
+
+The extraction directory must not already exist. On the scanner, the default
+installation base is `/export/home/sdc/pulserver`; `--base-dir` selects another
+base, and `--root` prefixes the scanner filesystem for a staged installation.
+The installed manual and manifest are under `BASE/plugins/{{package}}/{{version}}`.
+The manifest records the source commit, package versions and file checksums.
+
+| Problem | Action |
 | --- | --- |
-| FOV and matrix | Acquired geometry and sampling |
-| Flip, TE and TR where offered | RF rotation and acquisition timing |
-| Partitions or slices | Through-plane coverage |
-| Acceleration and calibration | Sampling density and calibration support |
-| Sequence-specific user controls | Readout, preparation, gating, cycles or navigation |
+| Index occupied | Choose another index or use `--replace` deliberately. |
+| Core version mismatch | Use a bundle built for the installed interpreter environment. |
+| Import check fails | Correct the site library before retrying. Plugin links stay unchanged, but the wheel may already have been updated. |
+| Interpreter or PSD missing | Check the interpreter installation and selected base directory. |
+| Data acquired without images | Check the reconstruction assigned to the index and its calibration. |
 
-Use the installed PSD name pulserverN for sequence index N. Pair acquisition
-and reconstruction using the plugin table. Triggered angiography needs the
-corresponding triggering setup; navigator acquisitions need the pose-producing
-reconstruction route.
+Software tests check packaging and plugin behaviour. Validate timing, scanner
+playback and reconstruction for the prescribed protocol at the site; a successful
+installation is not a scanner acceptance test.
 
-Image outputs depend on the reconstruction: phase-cycled bSSFP combines phase
-cycles, coronary reconstruction processes its gated data, and the navigation
-handler estimates pose for subsequent acquisition. Review the acquisition's
-expected series and calibration before a scanner run.
-
-## Compatibility and validation
-
-The release manifest records source commit, file checksums and the CI package
-versions. The dependency lock describes the build environment. Match it to
-the interpreter environment before installing; this archive does not upgrade
-that environment.
-
-Package tests and plugin import checks cover software behaviour. They do not
-establish scanner playback, RF/gradient limits, GPU performance or image quality
-for a site's acquisition. Record the prescribed protocol, scanner limits,
-reconstruction settings and dependency versions with each acceptance run.
-
-Restart any independently managed reconstruction service after changing its
-packages. A failure during wheel installation or import requires correction in
-the site library before the plugin is used.
-
-## Troubleshooting
-
-| Message or symptom | Action |
-| --- | --- |
-| Index is occupied | Choose another index; use --replace only for an intentional replacement |
-| Needs a different core package version | Select a compatible interpreter release and plugin bundle |
-| Import or ABI failure | Check the installed Python, native libraries and package versions |
-| No PSD directory | Install the scanner interpreter first or select its root/base directory |
-| Acquisition without images | Check the reconstruction pairing and its dependencies |
-| Slow or memory-limited reconstruction | Measure the intended protocol on the reconstruction hardware |
-
-## License
-
-The application and release tools are distributed under the repository's MIT
-licence. Third-party dependencies and datasets retain their own terms.
+MIT licence. Third-party software and datasets retain their own terms.
