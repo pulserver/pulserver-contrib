@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "name": "se-propeller2d",
+  "plugin": "se_propeller2d",
+  "title": "se_propeller2d",
+  "description": "Low-resolution refocused PROPELLER acquisition.",
+  "sequence_type": "spin_echo",
+  "options": {},
+  "parameters": {
+    "nx": 64,
+    "nslices": 1
+  }
+}

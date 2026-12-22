@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "name": "fse3d-navigated",
+  "plugin": "fse3d_navigated",
+  "title": "fse3d_navigated",
+  "description": "3D FSE with three-plane motion navigators.",
+  "sequence_type": "spin_echo",
+  "options": {},
+  "parameters": {
+    "nx": 64,
+    "ny": 32,
+    "nslices": 8
+  }
+}

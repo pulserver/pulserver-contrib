@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "name": "bssfp3d",
+  "plugin": "bssfp3d",
+  "title": "bssfp3d",
+  "description": "Two phase cycles of balanced SSFP with the bundled cycle combination.",
+  "sequence_type": "gradient_echo",
+  "options": {},
+  "parameters": {
+    "nx": 64,
+    "ny": 32,
+    "nslices": 8,
+    "user12_value": 2
+  }
+}

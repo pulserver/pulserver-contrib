@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "name": "zte3d",
+  "plugin": "zte3d",
+  "title": "zte3d",
+  "description": "Quiet-order radial ZTE volume; configure the matching non-Cartesian reconstruction.",
+  "sequence_type": "gradient_echo",
+  "options": {},
+  "parameters": {
+    "nx": 64
+  }
+}

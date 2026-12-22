@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "name": "inflow-mra3d",
+  "plugin": "inflow_mra3d",
+  "title": "inflow_mra3d",
+  "description": "Respiratory-triggered inflow angiography with selective inversion.",
+  "sequence_type": "gradient_echo",
+  "options": {},
+  "parameters": {
+    "nx": 64,
+    "ny": 32,
+    "nslices": 8
+  }
+}

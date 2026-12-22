@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "name": "se-stack-of-stars3d",
+  "plugin": "se_stack_of_stars3d",
+  "title": "se_stack_of_stars3d",
+  "description": "Refocused radial in-plane readouts with Cartesian partitions.",
+  "sequence_type": "spin_echo",
+  "options": {},
+  "parameters": {
+    "nx": 64,
+    "nslices": 8
+  }
+}
