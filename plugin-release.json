@@ -1,0 +1,13 @@
+{
+  "name": "pulserver-example",
+  "imports": [
+    "pulserver_example"
+  ],
+  "plugins": [
+    {
+      "name": "example_gre",
+      "sequence": "sequences/example_gre.py",
+      "recon": "recon/example_gre.py"
+    }
+  ]
+}

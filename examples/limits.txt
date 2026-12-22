@@ -1,0 +1,7 @@
+[Limits]
+max_grad: 40
+grad_unit: mT/m
+max_slew: 150
+slew_unit: T/m/s
+B0: 3
+[Limits End]

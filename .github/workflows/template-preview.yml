@@ -1,0 +1,15 @@
+name: Template preview
+on:
+  push:
+    branches: [codex/plugin-template-preview]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/build-plugin
+        with:
+          test-path: tests/test_plugin.py

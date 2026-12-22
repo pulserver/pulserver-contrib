@@ -1,0 +1,9 @@
+[Protocol]
+flip: 12
+TE: 8000
+TR: 250000
+fov: 220
+phase_fov: 220
+nx: 64
+ny: 64
+[Protocol End]

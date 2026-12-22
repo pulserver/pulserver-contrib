@@ -1,40 +1,22 @@
 [build-system]
-requires = ["setuptools>=69"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "pulserver-contrib"
+name = "pulserver-example"
 version = "0.0.1"
-description = "Pulserver sequence and reconstruction plugins outside the core zoo"
-readme = "README.md"
+description = "Minimal Pulserver sequence and reconstruction plugin example"
 requires-python = ">=3.10"
+readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-authors = [{ name = "Matteo Cencini" }]
-dependencies = ["pulserver>=0.4.78", "pypulseqpp>=0.0.110,<0.1", "bartorch>=0.0.61rc1,<0.1", "blochsim>=0.0.36,<0.1", "numpy"]
+dependencies = ["pulserver>=0.4.82", "pypulseqpp>=0.0.111", "bartorch>=0.0.63"]
 
 [project.optional-dependencies]
-dev = ["pytest", "pytest-xdist", "ruff", "ismrmrd"]
+dev = ["pytest>=8", "build", "reportlab>=4,<5", "tomli; python_version < '3.11'"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-
-[tool.ruff]
-line-length = 88
-fix = false
-
-[tool.ruff.lint]
-select = ["A", "ARG", "B", "C4", "D", "E", "F", "I", "NPY", "PIE", "PTH", "Q", "RUF", "S", "SIM", "UP", "W", "YTT"]
-ignore = ["E501", "COM812", "D1"]
-
-[tool.ruff.lint.per-file-ignores]
-"tests/**" = ["D", "S101", "S603", "S607", "ARG", "RUF012"]
-"__init__.py" = ["D104", "F401"]
-# A scanner sequence declares its `protocol` as a class-level mapping.
-"sequences/**" = ["RUF012"]
-
-[tool.ruff.lint.pydocstyle]
-convention = "numpy"
