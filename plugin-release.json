@@ -1,0 +1,64 @@
+{
+  "name": "pulserver-contrib",
+  "imports": [
+    "pulserver_contrib"
+  ],
+  "plugins": [
+    {
+      "name": "gre_propeller2d",
+      "sequence": "sequences/gre_propeller2d.py"
+    },
+    {
+      "name": "se_propeller2d",
+      "sequence": "sequences/se_propeller2d.py"
+    },
+    {
+      "name": "se_epi_propeller2d",
+      "sequence": "sequences/se_epi_propeller2d.py"
+    },
+    {
+      "name": "gre_stack_of_blades3d",
+      "sequence": "sequences/gre_stack_of_blades3d.py"
+    },
+    {
+      "name": "se_stack_of_blades3d",
+      "sequence": "sequences/se_stack_of_blades3d.py"
+    },
+    {
+      "name": "se_stack_of_stars3d",
+      "sequence": "sequences/se_stack_of_stars3d.py"
+    },
+    {
+      "name": "se_stack_of_spirals3d",
+      "sequence": "sequences/se_stack_of_spirals3d.py"
+    },
+    {
+      "name": "bssfp3d",
+      "sequence": "sequences/bssfp3d.py",
+      "recon": "recon/phase_cycles.py"
+    },
+    {
+      "name": "coronary_mra3d",
+      "sequence": "sequences/coronary_mra3d.py",
+      "recon": "recon/coronary.py"
+    },
+    {
+      "name": "inflow_mra3d",
+      "sequence": "sequences/inflow_mra3d.py"
+    },
+    {
+      "name": "zte3d",
+      "sequence": "sequences/zte3d.py"
+    },
+    {
+      "name": "mprage3d_navigated",
+      "sequence": "sequences/mprage3d_navigated.py",
+      "recon": "recon/pmc.py"
+    },
+    {
+      "name": "fse3d_navigated",
+      "sequence": "sequences/fse3d_navigated.py",
+      "recon": "recon/pmc.py"
+    }
+  ]
+}
