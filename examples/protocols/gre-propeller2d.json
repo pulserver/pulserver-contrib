@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "name": "gre-propeller2d",
+  "plugin": "gre_propeller2d",
+  "title": "gre_propeller2d",
+  "description": "Low-resolution GRE acquisition with rotating Cartesian blades.",
+  "sequence_type": "gradient_echo",
+  "options": {},
+  "parameters": {
+    "nx": 64,
+    "nslices": 1
+  }
+}

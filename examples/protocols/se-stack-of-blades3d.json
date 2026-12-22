@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "name": "se-stack-of-blades3d",
+  "plugin": "se_stack_of_blades3d",
+  "title": "se_stack_of_blades3d",
+  "description": "Refocused slab acquisition with rotating blades and Cartesian partitions.",
+  "sequence_type": "spin_echo",
+  "options": {},
+  "parameters": {
+    "nx": 64,
+    "ny": 32,
+    "nslices": 8
+  }
+}

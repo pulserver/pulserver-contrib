@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "name": "se-stack-of-spirals3d",
+  "plugin": "se_stack_of_spirals3d",
+  "title": "se_stack_of_spirals3d",
+  "description": "Refocused spiral in-plane readouts with Cartesian partitions.",
+  "sequence_type": "spin_echo",
+  "options": {},
+  "parameters": {
+    "nx": 64,
+    "ny": 32,
+    "nslices": 8
+  }
+}

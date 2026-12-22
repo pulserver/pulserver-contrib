@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "name": "gre-stack-of-blades3d",
+  "plugin": "gre_stack_of_blades3d",
+  "title": "gre_stack_of_blades3d",
+  "description": "Slab GRE with rotating in-plane blades and Cartesian partitions.",
+  "sequence_type": "gradient_echo",
+  "options": {},
+  "parameters": {
+    "nx": 64,
+    "ny": 32,
+    "nslices": 8
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "name": "coronary-mra3d",
+  "plugin": "coronary_mra3d",
+  "title": "coronary_mra3d",
+  "description": "ECG-triggered segmented bSSFP, T2 preparation and image navigation.",
+  "sequence_type": "gradient_echo",
+  "options": {},
+  "parameters": {
+    "nx": 64,
+    "ny": 32,
+    "nslices": 8
+  }
+}

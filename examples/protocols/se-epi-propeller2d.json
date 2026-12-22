@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "name": "se-epi-propeller2d",
+  "plugin": "se_epi_propeller2d",
+  "title": "se_epi_propeller2d",
+  "description": "Spin-echo PROPELLER with EPI readout within each blade.",
+  "sequence_type": "spin_echo",
+  "options": {},
+  "parameters": {
+    "nx": 64,
+    "nslices": 1
+  }
+}
