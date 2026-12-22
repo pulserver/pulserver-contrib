@@ -1,29 +1,35 @@
-# pulserver-contrib
+# Pulserver organization website
 
-Pulserver scanner-sequence and reconstruction plugins outside the core zoo.
+Static landing page for the public Pulserver ecosystem. It links to each
+package's documentation, the MaRGE console and the public application repositories.
 
-| Plugin | Sequence | Reconstruction |
-|---|---|---|
-| `sequences/gre_propeller2d.py`, `se_propeller2d.py`, `se_epi_propeller2d.py` | 2D PROPELLER (GRE, SE, SE-EPI blades) | `nufft` |
-| `sequences/gre_stack_of_blades3d.py`, `se_stack_of_blades3d.py` | 3D stack of PROPELLER blades | `nufft` |
-| `sequences/se_stack_of_stars3d.py`, `se_stack_of_spirals3d.py` | 3D spin-echo stack of stars / spirals | `nufft` |
-| `sequences/bssfp3d.py` | 3D balanced SSFP, phase cycles (CISS) | `recon/phase_cycles.py` |
-| `sequences/coronary_mra3d.py` | Whole-heart coronary MRA, segmented and gated | `recon/coronary.py` |
-| `sequences/inflow_mra3d.py` | Non-contrast inflow MRA | `pics` |
-| `sequences/zte3d.py` | 3D zero echo time | `nufft` |
-| `sequences/mprage3d_navigated.py`, `fse3d_navigated.py` | 3D MPRAGE / FSE with three-plane navigators | `recon/pmc.py` |
+This source is intended for the `pulserver/pulserver.github.io` repository.
+It uses plain HTML and CSS; there is no framework, build dependency or external
+font service.
 
-The sequence functions the plugins bind are in `pulserver_contrib.apps`, the
-reconstruction handlers in `pulserver_contrib.handlers`.
-
-## Install and use
-
-Linux is the supported scanner-service platform; Windows is limited to sequence
-design as in Pulserver. macOS support is temporarily suspended and unvalidated.
+## Preview and checks
 
 ```bash
-pip install git+https://github.com/pulserver/pulserver-contrib
-pulserver design --plugins path/to/pulserver-contrib/sequences --recon-plugins path/to/pulserver-contrib/recon ...
+python scripts/check_site.py
+python -m http.server 3000
 ```
 
-A protocol names a plugin here by its file name, as it names a core plugin.
+Open http://127.0.0.1:3000/. The checker validates local asset paths, unique
+anchors, internal navigation and the allowlist of public project links.
+
+## Publishing
+
+The Pages workflow uploads the static files and deploys after a push to main.
+Select GitHub Actions as the repository's Pages source. Pull requests validate
+the source without deploying. The site does not change any package's docs URL
+or the MaRGE console URL.
+
+## Catalogue maintenance
+
+Keep package descriptions focused on their responsibilities. Link to release
+downloads only when a release supplies them. The public catalogue lists public
+repositories; access-controlled research work remains in its own repository.
+
+## License
+
+[MIT](LICENSE).

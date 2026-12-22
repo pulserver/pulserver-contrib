@@ -1,1 +1,0 @@
-"""Pulserver sequence and reconstruction plugins outside the core zoo: PROPELLER, stacks of blades, spin-echo stacks of stars and spirals, 3D bSSFP, coronary and inflow MRA, ZTE, and navigated MPRAGE and fast spin echo with prospective motion correction."""

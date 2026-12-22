@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Pulserver brings sequence design, simulation and reconstruction into an open MRI research workflow.">
+  <meta name="theme-color" content="#123d40">
+  <title>Pulserver — MRI research, from sequence to image</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="header wrap">
+    <a class="wordmark" href="./" aria-label="Pulserver home"><img src="icon.svg" alt="" width="30" height="30">pulserver<span class="wordmark-dot">.</span></a>
+    <nav aria-label="Main navigation">
+      <a href="#ecosystem">Ecosystem</a><a href="#plugins">Plugins</a><a href="#start">Get started</a>
+      <a class="github" href="https://github.com/pulserver">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span></span>OPEN TOOLS FOR MRI RESEARCH</p>
+        <h1 id="hero-title">From sequence<br>to <em>image.</em></h1>
+        <p class="intro">Design an acquisition, explore its signal and reconstruct its data. Pulserver connects the tools across your MRI research workflow.</p>
+        <div class="actions"><a class="button primary" href="https://pulserver.github.io/pulserver/">Read the documentation <span aria-hidden="true">↗</span></a><a class="button secondary" href="#ecosystem">Explore the ecosystem <span aria-hidden="true">↓</span></a></div>
+        <p class="hero-note">Python interfaces. Shared numerical engines. Extensible acquisitions.</p>
+      </div>
+      <div class="workflow" aria-label="Three parts of the research workflow: design with pypulseqpp, explore with BlochSim and the virtual scanner, reconstruct with BARTorch. Pulserver connects them.">
+        <div class="workflow-caption"><span>THE WORKFLOW</span><span>01—03</span></div>
+        <a class="workflow-row" href="https://pulserver.github.io/pypulseqpp/"><span class="step">01</span><div><h2>Design</h2><p>Acquisitions with pypulseqpp</p></div><svg viewBox="0 0 90 40" aria-hidden="true"><path d="M0 30H15V8H30V30H43V18H65V30H90"/></svg></a>
+        <a class="workflow-row" href="https://pulserver.github.io/pulserver-virtual-scanner/"><span class="step">02</span><div><h2>Explore</h2><p>BlochSim + virtual scanner</p></div><svg viewBox="0 0 90 40" aria-hidden="true"><path d="M0 22C10 22 8 4 17 4S22 37 31 37 36 11 45 11 50 31 59 31 64 18 73 18 81 22 90 22"/></svg></a>
+        <a class="workflow-row" href="https://pulserver.github.io/bartorch/"><span class="step">03</span><div><h2>Reconstruct</h2><p>Operators and solvers in BARTorch</p></div><svg viewBox="0 0 90 40" aria-hidden="true"><path d="M10 8H34M10 20H34M10 32H34M44 8H68M44 20H68M44 32H68"/></svg></a>
+        <div class="workflow-footer"><span class="connector-dot"></span><strong>Pulserver</strong><span>acquisition orchestration</span></div>
+      </div>
+    </section>
+    <section id="ecosystem" class="section ecosystem">
+      <div class="wrap">
+        <div class="section-top"><div><p class="eyebrow">A CONNECTED TOOLKIT</p><h2>Choose where to begin.</h2></div><p>Each package has a focused role.<br>Use it on its own or as part of the workflow.</p></div>
+        <div class="project-grid">
+          <article class="card featured"><p class="label">ORCHESTRATION</p><h3>Pulserver</h3><p>Bind acquisition designs to scanner protocols, prepare sequences and route reconstruction.</p><div class="card-links"><a href="https://pulserver.github.io/pulserver/">Documentation ↗</a><a href="https://github.com/pulserver/pulserver">Source ↗</a></div></article>
+          <article class="card"><p class="label">SEQUENCE DESIGN</p><h3>pypulseqpp</h3><p>Build Pulseq acquisitions with sequence components, sampling patterns and whole-scan checks.</p><div class="card-links"><a href="https://pulserver.github.io/pypulseqpp/">Documentation ↗</a><a href="https://github.com/pulserver/pypulseqpp">Source ↗</a></div></article>
+          <article class="card"><p class="label">SIGNAL MODELLING</p><h3>BlochSim</h3><p>Model magnetization, explore sequence contrast and use signal models for fitting and optimization.</p><div class="card-links"><a href="https://pulserver.github.io/blochsim/">Documentation ↗</a><a href="https://github.com/pulserver/blochsim">Source ↗</a></div></article>
+          <article class="card"><p class="label">RECONSTRUCTION</p><h3>BARTorch</h3><p>Use BART operators, solvers and reconstruction methods through PyTorch-compatible interfaces.</p><div class="card-links"><a href="https://pulserver.github.io/bartorch/">Documentation ↗</a><a href="https://github.com/pulserver/bartorch">Source ↗</a></div></article>
+          <article class="card"><p class="label">ACQUISITION SIMULATION</p><h3>Virtual Scanner</h3><p>Explore sequence-to-image workflows with a phantom, magnetization simulation and spatial encoding.</p><div class="card-links"><a href="https://pulserver.github.io/pulserver-virtual-scanner/">Documentation ↗</a><a href="https://github.com/pulserver/pulserver-virtual-scanner">Source ↗</a></div></article>
+          <article class="card console"><p class="label">BROWSER CONSOLE</p><h3>MaRGE</h3><p>Prescribe acquisitions and inspect simulated images in a graphical MRI console with a local backend.</p><div class="card-links"><a href="https://pulserver.github.io/MaRGE/">Open the console ↗</a><a href="https://github.com/pulserver/MaRGE">Source ↗</a></div></article>
+        </div>
+      </div>
+    </section>
+    <section id="plugins" class="section wrap">
+      <div class="section-top"><div><p class="eyebrow">ACQUISITIONS & APPLICATIONS</p><h2>Build on the shared tools.</h2></div><p>Plugin repositories hold acquisition-specific work.<br>Read their status and validation notes before use.</p></div>
+      <div class="plugin-list">
+        <article class="plugin-row"><span class="plugin-number">01</span><div><h3>Contributed acquisitions</h3><p>Non-Cartesian imaging, phase-cycled bSSFP, angiography and navigator sequences.</p></div><span class="badge">Research plugins</span><a href="https://github.com/pulserver/pulserver-contrib">Repository <span aria-hidden="true">↗</span></a></article>
+        <article class="plugin-row"><span class="plugin-number">02</span><div><h3>Shuffling</h3><p>Shuffled 3D FSE and MPRAGE acquisitions, with temporal-subspace and Wave reconstruction studies.</p></div><span class="badge">Research plugins</span><a href="https://github.com/pulserver/pulserver-shuffling">Repository <span aria-hidden="true">↗</span></a></article>
+        <article class="plugin-row"><span class="plugin-number">03</span><div><h3>Simulation studies</h3><p>Encoding and reconstruction experiments, acquisition patterns and reproducible study harnesses.</p></div><span class="badge">Study code</span><a href="https://github.com/pulserver/pulserver-experiments">Repository <span aria-hidden="true">↗</span></a></article>
+      </div>
+      <p class="catalogue-note">Availability of a release installer, reconstruction integration and scanner validation is documented by each project.</p>
+    </section>
+    <section id="start" class="start-section"><div class="wrap start-layout"><div><p class="eyebrow">YOUR FIRST ACQUISITION</p><h2>Start with a working example.</h2><p>Follow the Pulserver course, explore a package's examples or open the virtual scanner console. Installation and hardware support are documented per package.</p><a class="button light" href="https://pulserver.github.io/pulserver/">Start with the documentation ↗</a></div><div class="start-options"><a href="https://pulserver.github.io/MaRGE/"><span>Try the browser console</span><span aria-hidden="true">↗</span></a><a href="https://github.com/pulserver/pulserver-contrib"><span>Explore acquisition plugins</span><span aria-hidden="true">↗</span></a><a href="https://github.com/pulserver"><span>Contribute on GitHub</span><span aria-hidden="true">↗</span></a></div></div></section>
+    <section class="research-note wrap"><span class="label">RESEARCH SOFTWARE</span><p>The ecosystem is under active development. Check the package version, supported platform and project-specific validation before deploying an acquisition.</p></section>
+  </main>
+  <footer class="footer wrap"><a class="wordmark" href="./">pulserver.</a><p>Open tools for MRI acquisition, simulation and reconstruction.</p><a href="https://github.com/pulserver">GitHub organization ↗</a></footer>
+</body>
+</html>
